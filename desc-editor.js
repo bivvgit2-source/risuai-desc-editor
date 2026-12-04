@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.4.3
+//@version 1.5.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -104,7 +104,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · v1.4.3</span>
+            <span class="cnt"><span id="cnt"></span> · v1.5.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
               <button class="act save" id="save">저장</button>
@@ -395,6 +395,11 @@
 
   await risuai.registerButton(
     { name: '팝업 편집기', icon: ICON, iconType: 'html', location: 'hamburger', id: 'desc-editor-hamburger' },
+    openEditor
+  );
+
+  await risuai.registerButton(
+    { name: '팝업 편집기', icon: ICON, iconType: 'html', location: 'chat', id: 'desc-editor-chat' },
     openEditor
   );
 
