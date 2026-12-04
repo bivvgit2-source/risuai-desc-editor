@@ -170,7 +170,7 @@
         if (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type === 'text')) lastField = t;
       });
 
-      const MACROS = ['{{user}}', '{{char}}', '{{#when {{? {{getglobalvar::toggle_토글이름}}=1}} }}', '{{#when {{getglobalvar::toggle_토글이름}} }}', '{{/when}}'];
+      const MACROS = ['{{user}}', '{{char}}', '{{#when {{? {{getglobalvar::toggle_토글이름}}=1}} }}', '{{#when {{getglobalvar::toggle_토글이름}} }}', '{{/when}}', '@@depth 0', '@@position pt_summary'];
       const macrosEl = document.getElementById('macros');
       const toolsEl = document.getElementById('tools');
       toolsEl.innerHTML = '<button data-a="reset">⟲ 처음으로 되돌리기</button><button data-a="undo">↶ 되돌리기</button><button data-a="redo">↷ 다시하기</button>';
