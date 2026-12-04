@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.11.4
+//@version 1.11.5
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -34,7 +34,7 @@
     .sub{margin-left:16px}
     .item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;border-top:2px solid transparent;border-bottom:2px solid transparent}
     .item .name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-    .item .fold{flex:0 0 auto;width:24px;font-size:20px;line-height:1;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none;pointer-events:none}
+    .item .fold{flex:0 0 auto;width:24px;font-size:20px;line-height:1;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none;padding:2px 6px;margin:-2px -6px -2px 0;cursor:pointer}
     .item .grip{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 0;color:#e5e7eb;opacity:.7;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
     .item .grip svg{width:16px;height:16px;pointer-events:none}
     .item.on{background:#4f6bed}
@@ -344,7 +344,7 @@
               <button class="act add" id="addLore">+ 새 항목</button>
               <button class="act add" id="addFolder">+ 새 폴더</button>
               ${order.map((i) => { const l = lore[i]; const f = l.mode === 'folder';
-                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span><span class="name">${f ? '📁 ' : ''}${esc(l.comment || l.key || '(제목 없음)')}</span>${f ? `<span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}</div>`; }).join('')}
+                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span><span class="name">${f ? '📁 ' : ''}${esc(l.comment || l.key || '(제목 없음)')}${f ? ` (${lore.filter((c) => c.mode !== 'folder' && c.folder === l.key).length})` : ''}</span>${f ? `<span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}</div>`; }).join('')}
             </div>
             <div class="form">
               ${e && isFolder ? `<label>폴더 이름</label><input type="text" id="lComment" value="${esc(e.comment)}"><div class="row"><span style="flex:1"></span><button class="act del" id="delLore">폴더 삭제 (안의 항목 포함)</button></div>` : e ? `
@@ -382,14 +382,18 @@
         main.querySelectorAll('.item').forEach((el) => {
           el.onclick = () => {
             const it = lore[Number(el.dataset.i)];
-            const idx = Number(el.dataset.i);
-            if (it.mode === 'folder') {
-              if (collapsed.has(it.key)) { collapsed.delete(it.key); loreSel = idx; }
-              else if (loreSel !== idx) loreSel = idx;
-              else { collapsed.add(it.key); loreSel = -1; }
-            } else loreSel = idx;
+            loreSel = Number(el.dataset.i);
             renderLore();
           };
+          const fd = el.querySelector('.fold');
+          if (fd) {
+            fd.onclick = (ev) => {
+              ev.stopPropagation();
+              const k = lore[Number(el.dataset.i)].key;
+              if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k);
+              renderLore();
+            };
+          }
           el.querySelector('.grip').onpointerdown = (ev) => startDrag(ev, el);
           el.querySelector('.grip').onclick = (ev) => ev.stopPropagation();
         });
@@ -402,7 +406,7 @@
         document.getElementById('lComment').oninput = (x) => {
           e.comment = x.target.value;
           const it = main.querySelector('.item.on .name');
-          if (it) it.textContent = (isFolder ? '📁 ' : '') + (e.comment || e.key || '(제목 없음)');
+          if (it) it.textContent = (isFolder ? '📁 ' : '') + (e.comment || e.key || '(제목 없음)') + (isFolder ? ` (${lore.filter((c) => c.mode !== 'folder' && c.folder === e.key).length})` : '');
         };
         document.getElementById('delLore').onclick = () => {
           const pop = document.createElement('div');
