@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.11.7
+//@version 1.11.8
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -31,6 +31,7 @@
     .lore{position:relative;flex:1;display:flex;gap:10px;min-height:0;height:100%;width:100%}
     .list{width:230px;flex-shrink:0;min-height:0;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
     .list>*{flex-shrink:0}
+    .addbar{position:sticky;top:0;z-index:2;display:flex;flex-direction:column;gap:4px;padding-bottom:4px;background:#1f2430}
     .sub{margin-left:16px}
     .item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;border-top:2px solid transparent;border-bottom:2px solid transparent}
     .item .name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -59,6 +60,7 @@
     .keys-toggle{padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer;text-align:left}
     .keys{display:flex;flex-direction:column;gap:6px}
     @media (max-width:700px){
+      .addbar{top:-8px;margin-top:-8px;padding-top:8px}
       .list-toggle{display:block;padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer}
       .lore.list-hidden .list{display:none}
       .wrap{padding:0}
@@ -120,7 +122,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.11.7</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.11.8</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -343,8 +345,8 @@
           <div class="lore ${listHidden ? 'list-hidden' : ''}">
             <button class="list-toggle" id="listToggle">${listHidden ? '▸ 목록 펼치기' : '▾ 목록 닫기'}</button>
             <div class="list">
-              <button class="act add" id="addLore">+ 새 항목</button>
-              <button class="act add" id="addFolder">+ 새 폴더</button>
+              <div class="addbar"><button class="act add" id="addLore">+ 새 항목</button>
+              <button class="act add" id="addFolder">+ 새 폴더</button></div>
               ${order.map((i) => { const l = lore[i]; const f = l.mode === 'folder';
                 return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span><span class="name">${f ? '📁 ' : ''}${esc(l.comment || l.key || '(제목 없음)')}</span>${f ? `<span class="count">${lore.filter((c) => c.mode !== 'folder' && c.folder === l.key).length}</span><span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}</div>`; }).join('')}
             </div>
