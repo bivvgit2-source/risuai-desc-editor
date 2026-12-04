@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.19.0
+//@version 1.19.1
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -359,11 +359,11 @@
       const tabList = [
         { key: 'desc', label: '설명' },
         { key: 'lore', label: '로어북' },
+        { key: 'firstMessage', label: '첫 메시지' },
+        { key: 'alt', label: '추가 첫 메시지' },
         { sep: true },
         { key: 'clore', label: '챗 로어북' },
         { key: 'note', label: '작가의 노트' },
-        { key: 'firstMessage', label: '첫 메시지' },
-        { key: 'alt', label: '추가 첫 메시지' },
       ];
       const isBook = (k) => k === 'lore' || k === 'clore';
       let cur = startTab && tabList.some((t) => t.key === startTab) ? startTab : tabList[0].key;
@@ -391,7 +391,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.19.0</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.19.1</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
