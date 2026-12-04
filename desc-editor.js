@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.18.1
+//@version 1.18.2
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -16,7 +16,7 @@
     .box{position:relative;width:min(1200px,100%);height:100%;display:flex;box-sizing:border-box;gap:12px}
     .bots,.content,.picker{background:#1f2430;border-radius:10px;padding:14px;box-sizing:border-box}
     .content{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
-    .bots{width:190px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;min-height:0}
+    .bots{width:clamp(190px,calc(100vw - 880px),300px);flex-shrink:0;display:flex;flex-direction:column;gap:6px;min-height:0}
     .botlist{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:4px}
     .bot{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px}
     .bot .av{flex:0 0 auto;width:52px;height:52px;border-radius:8px;object-fit:cover;background:#151922;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.9}
@@ -339,7 +339,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.18.1</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.18.2</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
