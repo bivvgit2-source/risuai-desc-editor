@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.16.0
+//@version 1.17.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -18,7 +18,7 @@
     .bots{width:190px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;min-height:0}
     .botlist{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:4px}
     .bot{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px}
-    .bot .av{flex:0 0 auto;width:30px;height:30px;border-radius:50%;object-fit:cover;background:#151922;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.9}
+    .bot .av{flex:0 0 auto;width:38px;height:38px;border-radius:6px;object-fit:cover;background:#151922;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.9}
     .bot .bn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .bots .head{font-size:12px;opacity:.6;padding:2px 2px 0}
     .bot.on{background:#4f6bed}
@@ -46,12 +46,19 @@
     .main{flex:1;min-height:0;display:flex}
     .main>textarea{flex:1;font-size:15px;padding:10px}
     .lore{position:relative;flex:1;display:flex;gap:10px;min-height:0;height:100%;width:100%}
-    .list{width:230px;flex-shrink:0;scrollbar-gutter:stable;min-height:0;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+    .list{width:270px;flex-shrink:0;scrollbar-gutter:stable;min-height:0;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
     .list>*{flex-shrink:0}
     .addbar{position:sticky;top:0;z-index:2;display:flex;flex-direction:column;gap:4px;padding-bottom:4px;background:#1f2430}
     .sub{margin-left:16px}
     .item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;border-top:2px solid transparent;border-bottom:2px solid transparent}
     .item .name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .item .ficon,.item .sun{flex:0 0 auto;display:flex;align-items:center}
+    .item .ficon svg,.item .sun svg{width:16px;height:16px}
+    .item .sun{padding:3px;margin:-3px 0;cursor:pointer;opacity:.3}
+    .item .sun.on{opacity:1;color:#f5c542}
+    .picker{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+    .picker h3{margin:0;font-size:16px}
+    .picker .botlist{width:min(420px,100%)}
     .item .count{flex:0 0 auto;font-size:11px;opacity:.7}
     .finner{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
     .item .fold{flex:0 0 auto;width:16px;font-size:18px;line-height:1;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none;padding:2px 4px;margin:-2px -4px -2px -2px;cursor:pointer}
@@ -101,6 +108,12 @@
 
   const GRIP = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>';
 
+  // RisuAI가 쓰는 lucide 아이콘 (Folder / FolderOpen / Sun)
+  const LUCIDE = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+  const FOLDER = LUCIDE('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>');
+  const FOLDER_OPEN = LUCIDE('<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>');
+  const SUN = LUCIDE('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>');
+
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
   let opening = false;
@@ -124,11 +137,7 @@
     const tg = document.getElementById('botToggle');
     tg.textContent = `${botsOpen ? '▾' : '▸'} 봇: ${editor.name || '(이름 없음)'}`;
     if (!botCache) { listEl.innerHTML = '<div class="msg">불러오는 중…</div>'; return; }
-    listEl.innerHTML = botCache.map((b) => {
-      const url = imgCache.get(b.image);
-      const av = url ? `<img class="av" src="${url}" alt="">` : `<span class="av">${esc((b.name || '?').slice(0, 1))}</span>`;
-      return `<div class="bot ${b.idx === editor.charIdx ? 'on' : ''}" data-b="${b.idx}">${av}<span class="bn">${esc(b.name || '(이름 없음)')}</span></div>`;
-    }).join('') || '<div class="msg">기록 없음</div>';
+    listEl.innerHTML = botCache.map((b) => botRow(b, b.idx === editor.charIdx)).join('') || '<div class="msg">기록 없음</div>';
     listEl.scrollTop = botScroll;
     listEl.querySelectorAll('.bot').forEach((el) => { el.onclick = () => switchBot(Number(el.dataset.b)); });
   }
@@ -151,7 +160,7 @@
     await risuai.pluginStorage.setItem(RECENT_KEY, JSON.stringify(recent));
   }
 
-  async function loadBots() {
+  async function recentEntries() {
     const list = [];
     for (const r of recent) {
       const c = await risuai.getCharacterFromIndex(r.idx);
@@ -159,8 +168,20 @@
       if (!c || c.chaId !== r.id || c.trashTime) continue;
       list.push({ idx: r.idx, name: c.name ?? '', image: c.image || '' });
     }
-    botCache = list;
-    renderBots();
+    return list;
+  }
+
+  async function allEntries() {
+    const list = [];
+    for (let i = 0; ; i++) {
+      const c = await risuai.getCharacterFromIndex(i);
+      if (!c) break;
+      if (c.type !== 'group' && !c.trashTime) list.push({ idx: i, name: c.name ?? '', image: c.image || '' });
+    }
+    return list;
+  }
+
+  async function loadImages(list) {
     for (const b of list) {
       if (!b.image || imgCache.has(b.image)) continue;
       try {
@@ -168,7 +189,52 @@
         if (data) imgCache.set(b.image, URL.createObjectURL(new Blob([data])));
       } catch { /* 이미지 없으면 첫 글자로 표시 */ }
     }
+  }
+
+  const botRow = (b, on) => {
+    const url = imgCache.get(b.image);
+    const av = url ? `<img class="av" src="${url}" alt="">` : `<span class="av">${esc((b.name || '?').slice(0, 1))}</span>`;
+    return `<div class="bot ${on ? 'on' : ''}" data-b="${b.idx}">${av}<span class="bn">${esc(b.name || '(이름 없음)')}</span></div>`;
+  };
+
+  async function loadBots() {
+    const list = await recentEntries();
+    botCache = list;
     renderBots();
+    await loadImages(list);
+    renderBots();
+  }
+
+  // 선택된 봇이 없을 때 보여주는 봇 선택 화면
+  async function showPicker() {
+    ac?.abort();
+    ac = null;
+    editor = null;
+    document.head.innerHTML = `<style>${css}</style>`;
+    document.body.innerHTML = `<div class="wrap"><div class="box"><div class="picker">
+      <h3>편집할 봇을 선택하세요</h3>
+      <div class="botlist" id="pickList"><div class="msg">불러오는 중…</div></div>
+      <div class="bar"><span></span><button class="act close" id="close">닫기</button></div>
+    </div></div></div>`;
+    document.getElementById('close').onclick = () => risuai.hideContainer();
+    const listEl = document.getElementById('pickList');
+    let list = await recentEntries();
+    if (!list.length) list = await allEntries();
+    const draw = () => {
+      listEl.innerHTML = list.map((b) => botRow(b, false)).join('') || '<div class="msg">봇이 없습니다.</div>';
+      listEl.querySelectorAll('.bot').forEach((el) => {
+        el.onclick = async () => {
+          const idx = Number(el.dataset.b);
+          const c = await risuai.getCharacterFromIndex(idx);
+          if (!c) return;
+          await recordBot(idx).catch(() => {});
+          if (await buildEditor(idx, c.chatPage ?? 0, null)) loadBots().catch(() => {});
+        };
+      });
+    };
+    draw();
+    await loadImages(list);
+    if (listEl.isConnected) draw();
   }
 
   async function switchBot(idx) {
@@ -190,8 +256,15 @@
     opening = true;
     try {
       const charIdx = await risuai.getCurrentCharacterIndex();
-      const chatIdx = await risuai.getCurrentChatIndex();
       botCache = null;
+      const char = charIdx >= 0 ? await risuai.getCharacterFromIndex(charIdx) : null;
+      if (!char) {
+        const picking = showPicker();
+        await risuai.showContainer('fullscreen');
+        await picking;
+        return;
+      }
+      const chatIdx = await risuai.getCurrentChatIndex();
       await recordBot(charIdx).catch(() => {});
       if (!(await buildEditor(charIdx, chatIdx, null))) return;
       await risuai.showContainer('fullscreen');
@@ -264,7 +337,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.16.0</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.17.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -528,7 +601,7 @@
               <div class="addbar"><button class="act add" id="addLore">+ 새 항목</button>
               <button class="act add" id="addFolder">+ 새 폴더</button></div>
               ${order.map((i) => { const l = lore[i]; const f = l.mode === 'folder';
-                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span><span class="name">${f ? '📁 ' : ''}${esc(l.comment || l.key || '(제목 없음)')}</span>${f ? `<span class="count">${lore.filter((c) => c.mode !== 'folder' && c.folder === l.key).length}</span><span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}</div>`; }).join('')}
+                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span>${f ? `<span class="ficon">${collapsed.has(l.key) ? FOLDER : FOLDER_OPEN}</span>` : ''}<span class="name">${esc(l.comment || l.key || '(제목 없음)')}</span>${f ? '' : `<span class="sun ${l.alwaysActive ? 'on' : ''}" title="항상 활성화">${SUN}</span>`}${f ? `<span class="count">${lore.filter((c) => c.mode !== 'folder' && c.folder === l.key).length}</span><span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}</div>`; }).join('')}
             </div>
             <div class="form">
               ${e && isFolder ? `<label>폴더 이름</label><input type="text" id="lComment" value="${esc(e.comment)}">
@@ -582,6 +655,15 @@
             };
           }
           el.querySelector('.grip').onpointerdown = (ev) => startDrag(ev, el);
+          const sun = el.querySelector('.sun');
+          if (sun) {
+            sun.onclick = (ev) => {
+              ev.stopPropagation();
+              const l = lore[Number(el.dataset.i)];
+              l.alwaysActive = !l.alwaysActive;
+              renderLore();
+            };
+          }
           el.querySelector('.grip').onclick = (ev) => ev.stopPropagation();
         });
         main.querySelectorAll('.finner .item').forEach((el) => {
@@ -596,7 +678,7 @@
         document.getElementById('lComment').oninput = (x) => {
           e.comment = x.target.value;
           const it = main.querySelector('.list .item.on .name');
-          if (it) it.textContent = (isFolder ? '📁 ' : '') + (e.comment || e.key || '(제목 없음)');
+          if (it) it.textContent = e.comment || e.key || '(제목 없음)';
         };
         document.getElementById('delLore').onclick = () => {
           const pop = document.createElement('div');
