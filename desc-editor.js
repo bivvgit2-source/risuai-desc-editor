@@ -43,7 +43,9 @@
     .macros{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
     .macros button{padding:4px 9px;border:0;border-radius:5px;background:#2d3444;color:inherit;font-size:12px;cursor:pointer}
     .macros button:active{background:#4f6bed}
-    .macros .sep{width:1px;align-self:stretch;background:#3a4256;margin:0 4px}
+    .clip-pop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:10}
+    .clip-pop .pbox{background:#1f2430;border-radius:8px;padding:14px;width:min(520px,92vw);display:flex;flex-direction:column;gap:8px}
+    .clip-pop textarea{height:220px}
     button.act{padding:8px 18px;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:14px}
     .save{background:#4f6bed}.close{background:#4b5263}.del{background:#b3433f}.add{background:#3b8a5a}
   `;
@@ -84,6 +86,7 @@
         <div class="wrap"><div class="box">
           <div class="tabs" id="tabs"></div>
           <div class="main" id="main"></div>
+          <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
             <span class="cnt"><span id="cnt"></span> · v1.3.0</span>
@@ -107,25 +110,48 @@
 
       const MACROS = ['{{user}}', '{{char}}', '{{#when {{? {{getglobalvar::toggle_토글이름}}=1}} }}', '{{#when {{getglobalvar::toggle_토글이름}} }}', '{{/when}}'];
       const macrosEl = document.getElementById('macros');
-      macrosEl.innerHTML = `<button data-a="undo">↶ 되돌리기</button><button data-a="redo">↷ 다시하기</button><span class="sep"></span>`
-        + MACROS.map((m, i) => `<button data-m="${i}">${esc(m)}</button>`).join('');
+      const toolsEl = document.getElementById('tools');
+      toolsEl.innerHTML = '<button data-a="undo">↶ 되돌리기</button><button data-a="redo">↷ 다시하기</button><button data-a="clip">📋 클립보드</button>';
+      macrosEl.innerHTML = MACROS.map((m, i) => `<button data-m="${i}">${esc(m)}</button>`).join('');
       // mousedown/pointerdown을 막아서 입력칸의 포커스와 커서 위치가 유지되게 함
-      macrosEl.onpointerdown = (ev) => ev.preventDefault();
-      macrosEl.onmousedown = (ev) => ev.preventDefault();
-      macrosEl.onclick = (ev) => {
+      for (const el of [toolsEl, macrosEl]) {
+        el.onpointerdown = (ev) => ev.preventDefault();
+        el.onmousedown = (ev) => ev.preventDefault();
+        el.onclick = onMacroClick;
+      }
+
+      function insertText(f, text) {
+        f.focus();
+        if (!document.execCommand('insertText', false, text)) {
+          f.setRangeText(text, f.selectionStart, f.selectionEnd, 'end');
+          f.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }
+
+      async function openClipboard(f) {
+        const pop = document.createElement('div');
+        pop.className = 'clip-pop';
+        pop.innerHTML = '<div class="pbox"><label>클립보드 내용</label><textarea spellcheck="false"></textarea><div class="row" style="justify-content:flex-end"><button class="act close">닫기</button><button class="act save">삽입</button></div></div>';
+        document.body.appendChild(pop);
+        const pt = pop.querySelector('textarea');
+        try { pt.value = await navigator.clipboard.readText(); } catch (e) { pt.placeholder = '여기에 붙여넣기 하세요'; }
+        pt.focus();
+        pop.querySelector('.close').onclick = () => pop.remove();
+        pop.onclick = (ev) => { if (ev.target === pop) pop.remove(); };
+        pop.querySelector('.save').onclick = () => { const v = pt.value; pop.remove(); if (v) insertText(f, v); };
+      }
+
+      function onMacroClick(ev) {
         const b = ev.target.closest('button');
         if (!b) return;
         const f = lastField && lastField.isConnected ? lastField : (ta && ta.isConnected ? ta : null);
         if (!f) return;
         f.focus();
+        if (b.dataset.a === 'clip') { openClipboard(f); return; }
         if (b.dataset.a) { document.execCommand(b.dataset.a); return; }
-        const text = MACROS[Number(b.dataset.m)];
         // execCommand는 브라우저의 되돌리기 기록을 유지함
-        if (!document.execCommand('insertText', false, text)) {
-          f.setRangeText(text, f.selectionStart, f.selectionEnd, 'end');
-          f.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-      };
+        insertText(f, MACROS[Number(b.dataset.m)]);
+      }
 
       const commitText = () => { if (ta && cur !== 'lore') values[cur] = ta.value; };
 
