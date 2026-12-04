@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.6.1
+//@version 1.6.2
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -34,7 +34,7 @@
     .sub{margin-left:16px}
     .item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;border-top:2px solid transparent;border-bottom:2px solid transparent}
     .item .name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-    .item .fold{flex:0 0 auto;width:20px;text-align:center;opacity:.8;cursor:pointer;user-select:none;-webkit-user-select:none}
+    .item .fold{flex:0 0 auto;width:20px;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none;pointer-events:none}
     .item .grip{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 0;color:#e5e7eb;opacity:.7;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
     .item .grip svg{width:16px;height:16px;pointer-events:none}
     .item.on{background:#4f6bed}
@@ -107,7 +107,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · v1.6.1</span>
+            <span class="cnt"><span id="cnt"></span> · v1.6.2</span>
             <span>
               <button class="act close" id="close">닫기</button>
               <button class="act save" id="save">저장</button>
@@ -341,17 +341,12 @@
         };
         main.querySelector('.list').scrollTop = listScroll;
         main.querySelectorAll('.item').forEach((el) => {
-          const fold = el.querySelector('.fold');
-          if (fold) {
-            fold.onpointerdown = (ev) => ev.stopPropagation();
-            fold.onclick = (ev) => {
-              ev.stopPropagation();
-              const k = fold.dataset.f;
-              if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k);
-              renderLore();
-            };
-          }
-          el.onclick = () => { loreSel = Number(el.dataset.i); renderLore(); };
+          el.onclick = () => {
+            loreSel = Number(el.dataset.i);
+            const k = lore[loreSel].mode === 'folder' ? lore[loreSel].key : null;
+            if (k) { if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k); }
+            renderLore();
+          };
           el.querySelector('.grip').onpointerdown = (ev) => startDrag(ev, el);
           el.querySelector('.grip').onclick = (ev) => ev.stopPropagation();
         });
