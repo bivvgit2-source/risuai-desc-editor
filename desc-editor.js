@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.4.1
+//@version 1.4.2
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -93,7 +93,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · v1.4.1</span>
+            <span class="cnt"><span id="cnt"></span> · v1.4.2</span>
             <span>
               <button class="act close" id="close">닫기</button>
               <button class="act save" id="save">저장</button>
@@ -297,10 +297,10 @@
               <label>제목(메모)</label><input type="text" id="lComment" value="${esc(e.comment)}">
               <label>활성화 키 (쉼표로 구분)</label><input type="text" id="lKey" value="${esc(e.key)}">
               <label>보조 키 (멀티플 키 사용 시)</label><input type="text" id="lSecond" value="${esc(e.secondkey)}">
+              <label>배치 순서</label><input type="number" id="lOrder" value="${Number(e.insertorder ?? 100)}">
               <div class="row">
                 <label><input type="checkbox" id="lAlways" ${e.alwaysActive ? 'checked' : ''}> 항상 활성화</label>
                 <label><input type="checkbox" id="lSel" ${e.selective ? 'checked' : ''}> 멀티플 키</label>
-                <label>삽입 순서 <input type="number" id="lOrder" style="width:80px" value="${Number(e.insertorder ?? 100)}"></label>
                 <span style="flex:1"></span>
                 <button class="act del" id="delLore">삭제</button>
               </div>
