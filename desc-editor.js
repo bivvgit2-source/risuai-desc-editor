@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.19.3
+//@version 1.19.4
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -55,10 +55,8 @@
     .hl{box-sizing:border-box;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;border-style:solid;border-color:transparent;pointer-events:none;color:#e5e7eb}
     .hl .m{color:#ff9e64}
     .hl .t{color:#c39bff}
-    .hl .h1{color:#3d7bff}
-    .hl .h2{color:#6a9bff}
-    .hl .h3{color:#97baff}
-    .hl .h4{color:#a9c4ff}
+    .hl .h{color:#7dcfff}
+    .hl .hr{color:#c39bff}
     .hl .b{color:#f7d67a}
     .hl .c{color:#9ece6a;background:rgba(255,255,255,.06);border-radius:3px}
     .hl .bq{color:#9ece6a}
@@ -133,8 +131,8 @@
   const SUN = LUCIDE('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>');
 
   // 마크다운 강조: 입력칸 뒤에 같은 글자를 색칠한 층을 겹침 (글자 폭이 바뀌지 않도록 색만 사용)
-  const HL_RE = /(\{\{[\s\S]*?\}\})|(<\/?[A-Za-z][^<>\n]*>)|(^#{1,6} [^\n]*)|([*()[\]])|(`[^`\n]+`)|(^>)/gm;
-  const HL_CLS = ['m', 't', 'h', 'b', 'c', 'bq'];
+  const HL_RE = /(\{\{[\s\S]*?\}\})|(<\/?[A-Za-z][^<>\n]*>)|(^#{1,6} [^\n]*)|(\*\*[^*\n]+?\*\*)|(-{3,})|([*()[\]-])|(`[^`\n]+`)|(^>)/gm;
+  const HL_CLS = ['m', 't', 'h', 'b', 'hr', 'b', 'c', 'bq'];
   function highlight(text) {
     let out = '';
     let pos = 0;
@@ -142,8 +140,7 @@
     for (let mt; (mt = HL_RE.exec(text));) {
       if (!mt[0]) { HL_RE.lastIndex++; continue; }
       const k = mt.slice(1).findIndex((g) => g !== undefined);
-      // 제목: # 가장 진하게 ~ #### 이하 가장 연하게
-      const cls = HL_CLS[k] === 'h' ? 'h' + Math.min(mt[0].indexOf(' '), 4) : HL_CLS[k];
+      const cls = HL_CLS[k];
       out += esc(text.slice(pos, mt.index)) + `<span class="${cls}">${esc(mt[0])}</span>`;
       pos = mt.index + mt[0].length;
     }
@@ -394,7 +391,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.19.3</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.19.4</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
