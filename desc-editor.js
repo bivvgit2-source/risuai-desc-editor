@@ -105,7 +105,7 @@
         if (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type === 'text')) lastField = t;
       });
 
-      const MACROS = ['{{user}}', '{{char}}', '{{lastmessage}}', '{{time}}', '{{date}}', '{{random}}'];
+      const MACROS = ['{{user}}', '{{char}}', '{{#when {{? {{getglobalvar::toggle_토글이름}}=1}} }}', '{{#when {{getglobalvar::toggle_토글이름}} }}', '{{/when}}'];
       const macrosEl = document.getElementById('macros');
       macrosEl.innerHTML = `<button data-a="undo">↶ 되돌리기</button><button data-a="redo">↷ 다시하기</button><span class="sep"></span>`
         + MACROS.map((m, i) => `<button data-m="${i}">${esc(m)}</button>`).join('');
