@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.10.0
+//@version 1.11.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -28,7 +28,7 @@
     textarea{resize:none;line-height:1.5}
     .main{flex:1;min-height:0;display:flex}
     .main>textarea{flex:1;font-size:15px;padding:10px}
-    .lore{flex:1;display:flex;gap:10px;min-height:0;height:100%;width:100%}
+    .lore{position:relative;flex:1;display:flex;gap:10px;min-height:0;height:100%;width:100%}
     .list{width:230px;flex-shrink:0;min-height:0;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
     .list>*{flex-shrink:0}
     .sub{margin-left:16px}
@@ -54,6 +54,8 @@
     .form{min-width:0}
     .row{flex-wrap:wrap}
     .list-toggle,.list-close{display:none}
+    .keys-toggle{padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer;text-align:left}
+    .keys{display:flex;flex-direction:column;gap:6px}
     @media (max-width:700px){
       .list-toggle{display:block;padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer}
       .lore.list-hidden .list{display:none}
@@ -61,7 +63,7 @@
       .wrap{padding:0}
       .box{border-radius:0;padding:10px}
       .lore{flex-direction:column}
-      .list{position:fixed;inset:8px;z-index:5;width:auto;max-height:none;padding:10px;background:#1f2430;border:1px solid #3a4256;border-radius:10px;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
+      .list{position:absolute;top:38px;left:0;right:0;z-index:5;width:auto;max-height:70vh;padding:8px;background:rgba(31,36,48,.9);border:1px solid #3a4256;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
       .form{overflow-y:auto;flex:1}
       .form textarea{flex:1 0 auto;min-height:400px}
       .form input[type=text],.form input[type=number]{width:100%}
@@ -106,6 +108,7 @@
       const collapsed = new Set(lore.filter((l) => l.mode === 'folder').map((l) => l.key));
       let listScroll = 0;
       let listHidden = true;
+      let keysOpen = false;
 
       document.head.innerHTML = `<style>${css}</style>`;
       document.body.innerHTML = `
@@ -345,16 +348,16 @@
             <div class="form">
               ${e && isFolder ? `<label>폴더 이름</label><input type="text" id="lComment" value="${esc(e.comment)}"><div class="row"><span style="flex:1"></span><button class="act del" id="delLore">폴더 삭제 (안의 항목 포함)</button></div>` : e ? `
               <label>제목(메모)</label><input type="text" id="lComment" value="${esc(e.comment)}">
-              <label>활성화 키 (쉼표로 구분)</label><input type="text" id="lKey" value="${esc(e.key)}">
-              <label>보조 키 (멀티플 키 사용 시)</label><input type="text" id="lSecond" value="${esc(e.secondkey)}">
+              <button class="keys-toggle" id="keysToggle">${keysOpen ? '▾' : '▸'} 활성화 키 / 보조 키</button>
+              ${keysOpen ? `<div class="keys"><label>활성화 키 (쉼표로 구분)</label><input type="text" id="lKey" value="${esc(e.key)}">
+              <label>보조 키 (멀티플 키 사용 시)</label><input type="text" id="lSecond" value="${esc(e.secondkey)}"></div>` : ''}
               <label>배치 순서</label><input type="number" id="lOrder" value="${Number(e.insertorder ?? 100)}">
               <div class="row">
                 <label><input type="checkbox" id="lAlways" ${e.alwaysActive ? 'checked' : ''}> 항상 활성화</label>
                 <label><input type="checkbox" id="lSel" ${e.selective ? 'checked' : ''}> 멀티플 키</label>
-                <span style="flex:1"></span>
-                <button class="act del" id="delLore">삭제</button>
               </div>
-              <label>내용</label><textarea id="lContent" spellcheck="false"></textarea>` : '<div style="opacity:.6;padding:10px">항목이 없습니다.</div>'}
+              <label>내용</label><textarea id="lContent" spellcheck="false"></textarea>
+              <div class="row"><span style="flex:1"></span><button class="act del" id="delLore">삭제</button></div>` : '<div style="opacity:.6;padding:10px">항목이 없습니다.</div>'}
             </div>
           </div>`;
 
@@ -399,15 +402,27 @@
           if (it) it.textContent = (isFolder ? '📁 ' : '') + (e.comment || e.key || '(제목 없음)');
         };
         document.getElementById('delLore').onclick = () => {
-          if (isFolder) {
-            const k = e.key;
-            for (let i = lore.length - 1; i >= 0; i--) if (i === loreSel || lore[i].folder === k) lore.splice(i, 1);
-          } else lore.splice(loreSel, 1);
-          render();
+          const pop = document.createElement('div');
+          pop.className = 'pop';
+          pop.innerHTML = `<div class="pbox"><div>${isFolder ? '폴더와 안의 항목을 모두' : '이 항목을'} 삭제할까요?</div><div class="row" style="justify-content:flex-end"><button class="act close">취소</button><button class="act del">삭제</button></div></div>`;
+          document.body.appendChild(pop);
+          pop.querySelector('.close').onclick = () => pop.remove();
+          pop.onclick = (ev) => { if (ev.target === pop) pop.remove(); };
+          pop.querySelector('.del').onclick = () => {
+            pop.remove();
+            if (isFolder) {
+              const k = e.key;
+              for (let i = lore.length - 1; i >= 0; i--) if (i === loreSel || lore[i].folder === k) lore.splice(i, 1);
+            } else lore.splice(loreSel, 1);
+            render();
+          };
         };
         if (isFolder) return;
-        document.getElementById('lKey').oninput = (x) => { e.key = x.target.value; };
-        document.getElementById('lSecond').oninput = (x) => { e.secondkey = x.target.value; };
+        document.getElementById('keysToggle').onclick = () => { keysOpen = !keysOpen; renderLore(); };
+        if (keysOpen) {
+          document.getElementById('lKey').oninput = (x) => { e.key = x.target.value; };
+          document.getElementById('lSecond').oninput = (x) => { e.secondkey = x.target.value; };
+        }
         document.getElementById('lOrder').oninput = (x) => { e.insertorder = Number(x.target.value) || 0; };
         document.getElementById('lAlways').onchange = (x) => { e.alwaysActive = x.target.checked; };
         document.getElementById('lSel').onchange = (x) => { e.selective = x.target.checked; };
