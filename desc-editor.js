@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.4.2
+//@version 1.4.3
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -50,6 +50,17 @@
     .macros{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;align-items:center;flex:0 0 auto;-webkit-overflow-scrolling:touch}
     .macros button{flex:0 0 auto;white-space:nowrap;padding:4px 9px;border:0;border-radius:5px;background:#2d3444;color:inherit;font-size:12px;cursor:pointer}
     .macros button:active{background:#4f6bed}
+    .form{min-width:0}
+    .row{flex-wrap:wrap}
+    @media (max-width:700px){
+      .wrap{padding:0}
+      .box{border-radius:0;padding:10px}
+      .lore{flex-direction:column}
+      .list{width:auto;max-height:30%;flex:0 0 auto}
+      .form{overflow-y:auto;flex:1}
+      .form textarea{flex:1 0 auto;min-height:180px}
+      .form input[type=text],.form input[type=number]{width:100%}
+    }
     button.act{padding:8px 18px;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:14px}
     .save{background:#4f6bed}.close{background:#4b5263}.del{background:#b3433f}.add{background:#3b8a5a}
   `;
@@ -93,7 +104,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · v1.4.2</span>
+            <span class="cnt"><span id="cnt"></span> · v1.4.3</span>
             <span>
               <button class="act close" id="close">닫기</button>
               <button class="act save" id="save">저장</button>
