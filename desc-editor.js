@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.11.8
+//@version 1.11.9
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -29,7 +29,7 @@
     .main{flex:1;min-height:0;display:flex}
     .main>textarea{flex:1;font-size:15px;padding:10px}
     .lore{position:relative;flex:1;display:flex;gap:10px;min-height:0;height:100%;width:100%}
-    .list{width:230px;flex-shrink:0;min-height:0;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+    .list{width:230px;flex-shrink:0;scrollbar-gutter:stable;min-height:0;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
     .list>*{flex-shrink:0}
     .addbar{position:sticky;top:0;z-index:2;display:flex;flex-direction:column;gap:4px;padding-bottom:4px;background:#1f2430}
     .sub{margin-left:16px}
@@ -122,7 +122,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.11.8</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.11.9</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
