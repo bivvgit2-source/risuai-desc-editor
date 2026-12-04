@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 2.0.0
+//@version 2.0.1
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -131,8 +131,8 @@
   const SUN = LUCIDE('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>');
 
   // 마크다운 강조: 입력칸 뒤에 같은 글자를 색칠한 층을 겹침 (글자 폭이 바뀌지 않도록 색만 사용)
-  const HL_RE = /(\{\{[\s\S]*?\}\})|(<\/?[A-Za-z][^<>\n]*>)|(^#{1,6} [^\n]*)|(\*\*[^*\n]+?\*\*)|(-{3,})|([*()[\]-])|(`[^`\n]+`)|(^>)/gm;
-  const HL_CLS = ['m', 't', 'h', 'b', 'hr', 'b', 'c', 'bq'];
+  const HL_RE = /(^@@[^\n]*)|(\{\{)|(<\/?[A-Za-z][^<>\n]*>)|(^#{1,6} [^\n]*)|(\*\*[^*\n]+?\*\*)|(-{3,})|([*()[\]-])|(`[^`\n]+`)|(^>)/gm;
+  const HL_CLS = ['m', 'm', 't', 'h', 'b', 'hr', 'b', 'c', 'bq'];
   function highlight(text) {
     let out = '';
     let pos = 0;
@@ -140,9 +140,20 @@
     for (let mt; (mt = HL_RE.exec(text));) {
       if (!mt[0]) { HL_RE.lastIndex++; continue; }
       const k = mt.slice(1).findIndex((g) => g !== undefined);
-      const cls = HL_CLS[k];
-      out += esc(text.slice(pos, mt.index)) + `<span class="${cls}">${esc(mt[0])}</span>`;
-      pos = mt.index + mt[0].length;
+      let end = mt.index + mt[0].length;
+      if (k === 1) {
+        // 중첩된 {{ }}까지 짝을 맞춰 매크로 전체를 칠함
+        let depth = 1;
+        let i = end;
+        while (i < text.length && depth) {
+          if (text.startsWith('{{', i)) { depth++; i += 2; } else if (text.startsWith('}}', i)) { depth--; i += 2; } else i++;
+        }
+        if (depth) continue;
+        end = i;
+        HL_RE.lastIndex = end;
+      }
+      out += esc(text.slice(pos, mt.index)) + `<span class="${HL_CLS[k]}">${esc(text.slice(mt.index, end))}</span>`;
+      pos = end;
     }
     return out + esc(text.slice(pos));
   }
@@ -396,7 +407,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v2.0.0</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v2.0.1</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
