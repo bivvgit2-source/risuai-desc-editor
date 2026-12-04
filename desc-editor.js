@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.15.0
+//@version 1.16.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -16,9 +16,11 @@
     .box{position:relative;background:#1f2430;border-radius:10px;width:min(1200px,100%);height:100%;display:flex;padding:14px;box-sizing:border-box;gap:12px}
     .content{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
     .bots{width:190px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;min-height:0}
-    .bots input{width:100%;background:#151922;color:inherit;border:1px solid #3a4256;border-radius:6px;padding:7px 8px;font-size:13px;box-sizing:border-box}
     .botlist{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:4px}
-    .bot{flex-shrink:0;padding:7px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bot{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px}
+    .bot .av{flex:0 0 auto;width:30px;height:30px;border-radius:50%;object-fit:cover;background:#151922;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.9}
+    .bot .bn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bots .head{font-size:12px;opacity:.6;padding:2px 2px 0}
     .bot.on{background:#4f6bed}
     .bots .msg{opacity:.6;font-size:13px;padding:6px}
     .bot-toggle{display:none}
@@ -104,10 +106,13 @@
   let opening = false;
   let switching = false;
   // 봇 선택 패널 상태 (편집기를 다시 그려도 유지)
+  const RECENT_KEY = 'descEditorRecentBots';
+  const RECENT_MAX = 10;
+  let recent = [];
   let botCache = null;
   let botsOpen = false;
-  let botQuery = '';
   let botScroll = 0;
+  const imgCache = new Map();
   // 현재 편집 중인 봇
   let editor = null;
 
@@ -118,22 +123,51 @@
     panel.classList.toggle('hidden', !botsOpen);
     const tg = document.getElementById('botToggle');
     tg.textContent = `${botsOpen ? '▾' : '▸'} 봇: ${editor.name || '(이름 없음)'}`;
-    if (!botCache) { listEl.innerHTML = '<div class="msg">봇 목록 불러오는 중…</div>'; return; }
-    const q = botQuery.trim().toLowerCase();
-    const shown = botCache.filter((b) => !q || b.name.toLowerCase().includes(q));
-    listEl.innerHTML = shown.map((b) => `<div class="bot ${b.idx === editor.charIdx ? 'on' : ''}" data-b="${b.idx}">${esc(b.name || '(이름 없음)')}</div>`).join('') || '<div class="msg">결과 없음</div>';
+    if (!botCache) { listEl.innerHTML = '<div class="msg">불러오는 중…</div>'; return; }
+    listEl.innerHTML = botCache.map((b) => {
+      const url = imgCache.get(b.image);
+      const av = url ? `<img class="av" src="${url}" alt="">` : `<span class="av">${esc((b.name || '?').slice(0, 1))}</span>`;
+      return `<div class="bot ${b.idx === editor.charIdx ? 'on' : ''}" data-b="${b.idx}">${av}<span class="bn">${esc(b.name || '(이름 없음)')}</span></div>`;
+    }).join('') || '<div class="msg">기록 없음</div>';
     listEl.scrollTop = botScroll;
     listEl.querySelectorAll('.bot').forEach((el) => { el.onclick = () => switchBot(Number(el.dataset.b)); });
   }
 
+  async function loadRecent() {
+    try {
+      const v = await risuai.pluginStorage.getItem(RECENT_KEY);
+      const arr = typeof v === 'string' ? JSON.parse(v) : v;
+      if (Array.isArray(arr)) recent = arr.filter((x) => x && typeof x.id === 'string' && Number.isInteger(x.idx));
+    } catch { recent = []; }
+  }
+
+  // RisuAI에서 선택한 봇을 최근 목록 맨 앞에 기록
+  async function recordBot(idx) {
+    if (!(idx >= 0)) return;
+    const c = await risuai.getCharacterFromIndex(idx);
+    if (!c || c.type === 'group' || c.trashTime || !c.chaId) return;
+    if (recent[0]?.id === c.chaId && recent[0].idx === idx) return;
+    recent = [{ id: c.chaId, idx }, ...recent.filter((x) => x.id !== c.chaId)].slice(0, RECENT_MAX);
+    await risuai.pluginStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+  }
+
   async function loadBots() {
     const list = [];
-    for (let i = 0; ; i++) {
-      const c = await risuai.getCharacterFromIndex(i);
-      if (!c) break;
-      if (c.type !== 'group' && !c.trashTime) list.push({ idx: i, name: c.name ?? '' });
+    for (const r of recent) {
+      const c = await risuai.getCharacterFromIndex(r.idx);
+      // 봇이 삭제되거나 순서가 바뀌어 다른 봇이 된 경우 제외
+      if (!c || c.chaId !== r.id || c.trashTime) continue;
+      list.push({ idx: r.idx, name: c.name ?? '', image: c.image || '' });
     }
     botCache = list;
+    renderBots();
+    for (const b of list) {
+      if (!b.image || imgCache.has(b.image)) continue;
+      try {
+        const data = await risuai.readImage(b.image);
+        if (data) imgCache.set(b.image, URL.createObjectURL(new Blob([data])));
+      } catch { /* 이미지 없으면 첫 글자로 표시 */ }
+    }
     renderBots();
   }
 
@@ -158,6 +192,7 @@
       const charIdx = await risuai.getCurrentCharacterIndex();
       const chatIdx = await risuai.getCurrentChatIndex();
       botCache = null;
+      await recordBot(charIdx).catch(() => {});
       if (!(await buildEditor(charIdx, chatIdx, null))) return;
       await risuai.showContainer('fullscreen');
       loadBots().catch((err) => risuai.log('봇 목록 불러오기 실패: ' + err));
@@ -221,7 +256,7 @@
       document.head.innerHTML = `<style>${css}</style>`;
       document.body.innerHTML = `
         <div class="wrap"><div class="box">
-          <div class="bots hidden" id="bots"><input type="search" id="botQ" placeholder="봇 검색"><div class="botlist" id="botList"></div></div>
+          <div class="bots hidden" id="bots"><div class="head">최근 선택한 봇</div><div class="botlist" id="botList"></div></div>
           <div class="content">
           <button class="bot-toggle" id="botToggle"></button>
           <div class="tabs" id="tabs"></div>
@@ -229,7 +264,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.15.0</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.16.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -638,9 +673,6 @@
       };
 
       editor = { charIdx, name: char.name ?? '', flush, tab: () => cur };
-      const botQ = document.getElementById('botQ');
-      botQ.value = botQuery;
-      botQ.oninput = () => { botQuery = botQ.value; botScroll = 0; renderBots(); };
       document.getElementById('botList').onscroll = (ev) => { botScroll = ev.target.scrollTop; };
       document.getElementById('botToggle').onclick = () => { botsOpen = !botsOpen; renderBots(); };
       renderBots();
@@ -665,4 +697,16 @@
   });
 
   await risuai.registerSetting('팝업 편집기', openEditor, ICON, 'html', 'desc-editor-setting');
+
+  // 편집기가 닫혀 있는 동안에도 RisuAI에서 선택한 봇을 기록
+  await loadRecent();
+  let lastIdx = null;
+  const poll = async () => {
+    try {
+      const idx = await risuai.getCurrentCharacterIndex();
+      if (idx !== lastIdx) { lastIdx = idx; await recordBot(idx); }
+    } catch { /* 다음 주기에 다시 시도 */ }
+  };
+  await poll();
+  setInterval(poll, 1500);
 })();
