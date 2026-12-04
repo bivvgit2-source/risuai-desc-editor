@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.8.2
+//@version 1.9.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -53,7 +53,10 @@
     .macros button:active{background:#4f6bed}
     .form{min-width:0}
     .row{flex-wrap:wrap}
+    .list-toggle{display:none}
     @media (max-width:700px){
+      .list-toggle{display:block;padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer}
+      .lore.list-hidden .list{display:none}
       .wrap{padding:0}
       .box{border-radius:0;padding:10px}
       .lore{flex-direction:column}
@@ -101,6 +104,7 @@
       let loreSel = 0;
       const collapsed = new Set(lore.filter((l) => l.mode === 'folder').map((l) => l.key));
       let listScroll = 0;
+      let listHidden = false;
 
       document.head.innerHTML = `<style>${css}</style>`;
       document.body.innerHTML = `
@@ -110,7 +114,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.8.2</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.9.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -210,7 +214,6 @@
         const upd = () => { cnt.textContent = `${ta.value.length.toLocaleString()}자`; };
         ta.oninput = upd;
         upd();
-        ta.focus();
       }
 
       const folderKeySet = () => new Set(lore.filter((l) => l.mode === 'folder').map((l) => l.key));
@@ -329,7 +332,8 @@
         if (prevList) listScroll = prevList.scrollTop;
         const order = displayOrder().filter((i) => !(inFolder(lore[i]) && collapsed.has(lore[i].folder)));
         main.innerHTML = `
-          <div class="lore">
+          <div class="lore ${listHidden ? 'list-hidden' : ''}">
+            <button class="list-toggle" id="listToggle">${listHidden ? '▸ 목록 펼치기' : '▾ 목록 접기'}</button>
             <div class="list">
               <button class="act add" id="addLore">+ 새 항목</button>
               <button class="act add" id="addFolder">+ 새 폴더</button>
@@ -368,6 +372,7 @@
           render();
         };
         main.querySelector('.list').scrollTop = listScroll;
+        document.getElementById('listToggle').onclick = () => { listHidden = !listHidden; renderLore(); };
         main.querySelectorAll('.item').forEach((el) => {
           el.onclick = () => {
             loreSel = Number(el.dataset.i);
