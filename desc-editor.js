@@ -1,5 +1,5 @@
 //@name desc_editor_popup
-//@display-name 디스크립션/노트/로어북 편집 팝업
+//@display-name 팝업 편집기
 //@api 3.0
 //@version 1.3.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
@@ -14,6 +14,12 @@
     html,body{margin:0;height:100%;background:rgba(0,0,0,.6);font-family:sans-serif;color:#e5e7eb}
     .wrap{box-sizing:border-box;height:100%;padding:3vh 3vw;display:flex;justify-content:center}
     .box{background:#1f2430;border-radius:10px;width:min(1000px,100%);height:100%;display:flex;flex-direction:column;padding:14px;box-sizing:border-box;gap:10px}
+    *{scrollbar-width:thin;scrollbar-color:#3a4256 transparent}
+    ::-webkit-scrollbar{width:8px;height:8px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:#3a4256;border-radius:4px}
+    ::-webkit-scrollbar-thumb:hover{background:#4f6bed}
+    ::-webkit-scrollbar-corner{background:transparent}
     .tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;flex:0 0 auto;-webkit-overflow-scrolling:touch}
     .tabs .tab{flex:0 0 auto;white-space:nowrap}
     .tab{padding:6px 12px;border-radius:6px;background:#2d3444;cursor:pointer;border:0;color:inherit}
@@ -152,6 +158,15 @@
         if (b.dataset.a) { document.execCommand(b.dataset.a); return; }
         // execCommand는 브라우저의 되돌리기 기록을 유지함
         insertText(f, MACROS[Number(b.dataset.m)]);
+      }
+
+      // 마우스 휠을 가로 스크롤로 변환
+      for (const el of [tabs, toolsEl, macrosEl]) {
+        el.addEventListener('wheel', (ev) => {
+          if (el.scrollWidth <= el.clientWidth || ev.deltaX) return;
+          el.scrollLeft += ev.deltaY;
+          ev.preventDefault();
+        }, { passive: false });
       }
 
       const commitText = () => { if (ta && cur !== 'lore') values[cur] = ta.value; };
@@ -385,7 +400,7 @@
   }
 
   await risuai.registerButton(
-    { name: '디스크립션 편집', icon: ICON, iconType: 'html', location: 'hamburger', id: 'desc-editor-hamburger' },
+    { name: '팝업 편집기', icon: ICON, iconType: 'html', location: 'hamburger', id: 'desc-editor-hamburger' },
     openEditor
   );
 
@@ -395,5 +410,5 @@
     if (e.ctrlKey && !e.altKey && !e.metaKey && e.shiftKey && e.code === 'KeyA') openEditor();
   });
 
-  await risuai.registerSetting('디스크립션 편집', openEditor, ICON, 'html', 'desc-editor-setting');
+  await risuai.registerSetting('팝업 편집기', openEditor, ICON, 'html', 'desc-editor-setting');
 })();
