@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.11.5
+//@version 1.11.6
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -34,6 +34,8 @@
     .sub{margin-left:16px}
     .item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;border-top:2px solid transparent;border-bottom:2px solid transparent}
     .item .name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .item .count{flex:0 0 auto;min-width:20px;padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.12);font-size:11px;text-align:center;opacity:.85}
+    .finner{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
     .item .fold{flex:0 0 auto;width:24px;font-size:20px;line-height:1;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none;padding:2px 6px;margin:-2px -6px -2px 0;cursor:pointer}
     .item .grip{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 0;color:#e5e7eb;opacity:.7;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
     .item .grip svg{width:16px;height:16px;pointer-events:none}
@@ -118,7 +120,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.9.1</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.11.6</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -304,7 +306,7 @@
           else if (e.clientY > r.bottom - 30) list.scrollTop += 8;
           clear();
           target = null;
-          const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('.item');
+          const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('.list .item');
           if (!hit || hit === el) return;
           const hr = hit.getBoundingClientRect();
           const y = (e.clientY - hr.top) / hr.height;
@@ -344,10 +346,13 @@
               <button class="act add" id="addLore">+ 새 항목</button>
               <button class="act add" id="addFolder">+ 새 폴더</button>
               ${order.map((i) => { const l = lore[i]; const f = l.mode === 'folder';
-                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span><span class="name">${f ? '📁 ' : ''}${esc(l.comment || l.key || '(제목 없음)')}${f ? ` (${lore.filter((c) => c.mode !== 'folder' && c.folder === l.key).length})` : ''}</span>${f ? `<span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}</div>`; }).join('')}
+                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span><span class="name">${f ? '📁 ' : ''}${esc(l.comment || l.key || '(제목 없음)')}</span>${f ? `<span class="count">${lore.filter((c) => c.mode !== 'folder' && c.folder === l.key).length}</span><span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}</div>`; }).join('')}
             </div>
             <div class="form">
-              ${e && isFolder ? `<label>폴더 이름</label><input type="text" id="lComment" value="${esc(e.comment)}"><div class="row"><span style="flex:1"></span><button class="act del" id="delLore">폴더 삭제 (안의 항목 포함)</button></div>` : e ? `
+              ${e && isFolder ? `<label>폴더 이름</label><input type="text" id="lComment" value="${esc(e.comment)}">
+              <label>폴더 안 로어북</label>
+              <div class="finner">${lore.map((c, j) => (c.mode !== 'folder' && c.folder === e.key ? `<div class="item" data-j="${j}"><span class="name">${esc(c.comment || c.key || '(제목 없음)')}</span></div>` : '')).join('') || '<div style="opacity:.6;padding:6px">비어 있습니다.</div>'}</div>
+              <div class="row"><span style="flex:1"></span><button class="act del" id="delLore">폴더 삭제 (안의 항목 포함)</button></div>` : e ? `
               <label>제목(메모)</label><input type="text" id="lComment" value="${esc(e.comment)}">
               <button class="keys-toggle" id="keysToggle">${keysOpen ? '▾' : '▸'} 활성화 키 / 보조 키</button>
               ${keysOpen ? `<div class="keys"><label>활성화 키 (쉼표로 구분)</label><input type="text" id="lKey" value="${esc(e.key)}">
@@ -379,7 +384,7 @@
         };
         main.querySelector('.list').scrollTop = listScroll;
         document.getElementById('listToggle').onclick = () => { listHidden = !listHidden; renderLore(); };
-        main.querySelectorAll('.item').forEach((el) => {
+        main.querySelectorAll('.list .item').forEach((el) => {
           el.onclick = () => {
             const it = lore[Number(el.dataset.i)];
             loreSel = Number(el.dataset.i);
@@ -397,6 +402,9 @@
           el.querySelector('.grip').onpointerdown = (ev) => startDrag(ev, el);
           el.querySelector('.grip').onclick = (ev) => ev.stopPropagation();
         });
+        main.querySelectorAll('.finner .item').forEach((el) => {
+          el.onclick = () => { loreSel = Number(el.dataset.j); renderLore(); };
+        });
         if (!e) return;
         if (!isFolder) {
           const content = document.getElementById('lContent');
@@ -405,8 +413,8 @@
         }
         document.getElementById('lComment').oninput = (x) => {
           e.comment = x.target.value;
-          const it = main.querySelector('.item.on .name');
-          if (it) it.textContent = (isFolder ? '📁 ' : '') + (e.comment || e.key || '(제목 없음)') + (isFolder ? ` (${lore.filter((c) => c.mode !== 'folder' && c.folder === e.key).length})` : '');
+          const it = main.querySelector('.list .item.on .name');
+          if (it) it.textContent = (isFolder ? '📁 ' : '') + (e.comment || e.key || '(제목 없음)');
         };
         document.getElementById('delLore').onclick = () => {
           const pop = document.createElement('div');
