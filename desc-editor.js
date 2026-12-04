@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.18.2
+//@version 1.19.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -37,7 +37,8 @@
     .tab.on{background:#4f6bed}
     .tabsep{flex:0 0 1px;align-self:stretch;margin:4px 2px;background:#3a4256}
     .alt{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}
-    .alt>textarea{flex:1;font-size:15px;padding:10px}
+    .alt textarea{font-size:15px;padding:10px}
+    .alt>.hlw{flex:1}
     .chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;align-items:center;flex:0 0 auto}
     .chip{flex:0 0 auto;min-width:34px;padding:6px 10px;border:0;border-radius:6px;background:#2d3444;color:inherit;cursor:pointer;font-size:13px}
     .chip.on{background:#4f6bed}
@@ -45,7 +46,21 @@
     textarea,input[type=text],input[type=number]{background:#151922;color:inherit;border:1px solid #3a4256;border-radius:6px;padding:8px;font-size:14px;font-family:inherit;box-sizing:border-box}
     textarea{resize:none;line-height:1.5}
     .main{flex:1;min-height:0;display:flex}
-    .main>textarea{flex:1;font-size:15px;padding:10px}
+    .main textarea{font-size:15px;padding:10px}
+    .main>.hlw{flex:1}
+    .hlw{position:relative;min-height:0;background:#151922;border-radius:6px}
+    .hlw>textarea,.hlw>.hl{position:absolute;inset:0;width:100%;height:100%;margin:0;scrollbar-gutter:stable}
+    .hlw>textarea{background:transparent;color:transparent;caret-color:#e5e7eb;overflow-y:auto}
+    .hlw>textarea::selection{background:rgba(79,107,237,.45);color:transparent}
+    .hl{box-sizing:border-box;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;border-style:solid;border-color:transparent;pointer-events:none;color:#e5e7eb}
+    .hl .m{color:#c39bff}
+    .hl .t{color:#7fb3ff}
+    .hl .h{color:#f5c542}
+    .hl .b{color:#ff9e64}
+    .hl .i{color:#9ece6a}
+    .hl .q{color:#7dcfff}
+    .hl .c{color:#f7768e;background:rgba(255,255,255,.06);border-radius:3px}
+    .hl .bq{color:#9aa5ce}
     .lore{position:relative;flex:1;display:flex;gap:10px;min-height:0;height:100%;width:100%}
     .list{width:270px;flex-shrink:0;scrollbar-gutter:stable;min-height:0;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
     .list>*{flex-shrink:0}
@@ -71,7 +86,7 @@
     .item.drop-after{border-bottom-color:#f5c542}
     .item.drop-into{outline:2px solid #f5c542}
     .form{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0}
-    .form textarea{flex:1}
+    .form .hlw{flex:1}
     .form label{font-size:12px;opacity:.7}
     .row{display:flex;gap:8px;align-items:center}
     .bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -97,7 +112,7 @@
       .lore{flex-direction:column}
       .list{position:absolute;top:38px;left:0;z-index:5;width:min(320px,100%);max-height:70vh;padding:8px;background:rgba(31,36,48,.9);border:1px solid #3a4256;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
       .form{overflow-y:auto;flex:1}
-      .form textarea{flex:1 0 auto;min-height:400px}
+      .form .hlw{flex:1 0 auto;min-height:400px}
       .form input[type=text],.form input[type=number]{width:100%}
     }
     .pop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:10}
@@ -115,6 +130,43 @@
   const FOLDER = LUCIDE('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>');
   const FOLDER_OPEN = LUCIDE('<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>');
   const SUN = LUCIDE('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>');
+
+  // 마크다운 강조: 입력칸 뒤에 같은 글자를 색칠한 층을 겹침 (글자 폭이 바뀌지 않도록 색만 사용)
+  const HL_RE = /(\{\{[\s\S]*?\}\})|(<\/?[A-Za-z][^<>\n]*>)|(^#{1,6} [^\n]*)|(\*\*[^*\n]+?\*\*)|(\*[^*\n]+?\*)|("[^"\n]*"|“[^”\n]*”)|(`[^`\n]+`)|(^>[^\n]*)/gm;
+  const HL_CLS = ['m', 't', 'h', 'b', 'i', 'q', 'c', 'bq'];
+  function highlight(text) {
+    let out = '';
+    let pos = 0;
+    HL_RE.lastIndex = 0;
+    for (let mt; (mt = HL_RE.exec(text));) {
+      if (!mt[0]) { HL_RE.lastIndex++; continue; }
+      const k = mt.slice(1).findIndex((g) => g !== undefined);
+      out += esc(text.slice(pos, mt.index)) + `<span class="${HL_CLS[k]}">${esc(mt[0])}</span>`;
+      pos = mt.index + mt[0].length;
+    }
+    return out + esc(text.slice(pos));
+  }
+  function attachHl(ta) {
+    const w = document.createElement('div');
+    w.className = 'hlw';
+    ta.replaceWith(w);
+    const pre = document.createElement('pre');
+    pre.className = 'hl';
+    pre.setAttribute('aria-hidden', 'true');
+    w.append(pre, ta);
+    const cs = getComputedStyle(ta);
+    for (const k of ['fontSize', 'fontFamily', 'lineHeight', 'letterSpacing', 'tabSize', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderRadius']) pre.style[k] = cs[k];
+    let last = null;
+    // 매크로 삽입·되돌리기 등 input 이벤트 없이 값이 바뀌는 경우도 따라가도록 매 프레임 확인
+    const loop = () => {
+      if (!w.isConnected) return;
+      if (ta.value !== last) { last = ta.value; pre.innerHTML = highlight(last) + (last.endsWith('\n') ? ' ' : ''); }
+      if (pre.scrollTop !== ta.scrollTop) pre.scrollTop = ta.scrollTop;
+      requestAnimationFrame(loop);
+    };
+    ta.addEventListener('scroll', () => { pre.scrollTop = ta.scrollTop; });
+    loop();
+  }
 
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -339,7 +391,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.18.2</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.19.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -445,6 +497,7 @@
         main.innerHTML = '<textarea id="ta" spellcheck="false"></textarea>';
         ta = document.getElementById('ta');
         ta.value = values[cur];
+        attachHl(ta);
         const upd = () => { cnt.textContent = `${ta.value.length.toLocaleString()}자`; };
         ta.oninput = upd;
         upd();
@@ -461,6 +514,7 @@
         ta = document.getElementById('ta');
         if (!ta) { cnt.textContent = '0개'; return; }
         ta.value = alts[altSel];
+        attachHl(ta);
         const upd = () => { alts[altSel] = ta.value; cnt.textContent = `${altSel + 1}/${alts.length} · ${ta.value.length.toLocaleString()}자`; };
         ta.oninput = upd;
         upd();
@@ -677,6 +731,7 @@
         if (!isFolder) {
           const content = document.getElementById('lContent');
           content.value = e.content ?? '';
+          attachHl(content);
           content.oninput = () => { e.content = content.value; };
         }
         document.getElementById('lComment').oninput = (x) => {
