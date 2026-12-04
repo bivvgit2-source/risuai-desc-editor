@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.17.0
+//@version 1.18.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -13,7 +13,8 @@
   const css = `
     html,body{margin:0;height:100%;background:rgba(0,0,0,.6);font-family:sans-serif;color:#e5e7eb}
     .wrap{box-sizing:border-box;height:100%;padding:3vh 3vw;display:flex;justify-content:center}
-    .box{position:relative;background:#1f2430;border-radius:10px;width:min(1200px,100%);height:100%;display:flex;padding:14px;box-sizing:border-box;gap:12px}
+    .box{position:relative;width:min(1200px,100%);height:100%;display:flex;box-sizing:border-box;gap:12px}
+    .bots,.content,.picker{background:#1f2430;border-radius:10px;padding:14px;box-sizing:border-box}
     .content{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
     .bots{width:190px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;min-height:0}
     .botlist{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:4px}
@@ -91,7 +92,8 @@
       .list-toggle{display:block;padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer}
       .lore.list-hidden .list{display:none}
       .wrap{padding:0}
-      .box{border-radius:0;padding:10px}
+      .box{background:#1f2430;border-radius:0;padding:10px}
+      .content,.picker{background:none;border-radius:0;padding:0}
       .lore{flex-direction:column}
       .list{position:absolute;top:38px;left:0;z-index:5;width:min(320px,100%);max-height:70vh;padding:8px;background:rgba(31,36,48,.9);border:1px solid #3a4256;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
       .form{overflow-y:auto;flex:1}
@@ -337,7 +339,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.17.0</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.18.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -601,7 +603,7 @@
               <div class="addbar"><button class="act add" id="addLore">+ 새 항목</button>
               <button class="act add" id="addFolder">+ 새 폴더</button></div>
               ${order.map((i) => { const l = lore[i]; const f = l.mode === 'folder';
-                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span>${f ? `<span class="ficon">${collapsed.has(l.key) ? FOLDER : FOLDER_OPEN}</span>` : ''}<span class="name">${esc(l.comment || l.key || '(제목 없음)')}</span>${f ? '' : `<span class="sun ${l.alwaysActive ? 'on' : ''}" title="항상 활성화">${SUN}</span>`}${f ? `<span class="count">${lore.filter((c) => c.mode !== 'folder' && c.folder === l.key).length}</span><span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}</div>`; }).join('')}
+                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span>${f ? `<span class="ficon">${collapsed.has(l.key) ? FOLDER : FOLDER_OPEN}</span>` : ''}<span class="name">${esc(l.comment || l.key || '(제목 없음)')}</span><span class="sun ${l.alwaysActive ? 'on' : ''}" title="항상 활성화">${SUN}</span>${f ? `<span class="count">${lore.filter((c) => c.mode !== 'folder' && c.folder === l.key).length}</span><span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}</div>`; }).join('')}
             </div>
             <div class="form">
               ${e && isFolder ? `<label>폴더 이름</label><input type="text" id="lComment" value="${esc(e.comment)}">
@@ -661,6 +663,8 @@
               ev.stopPropagation();
               const l = lore[Number(el.dataset.i)];
               l.alwaysActive = !l.alwaysActive;
+              // RisuAI와 동일: 폴더를 토글하면 안의 로어북도 같이 바뀜
+              if (l.mode === 'folder') lore.forEach((c) => { if (c.folder === l.key) c.alwaysActive = l.alwaysActive; });
               renderLore();
             };
           }
