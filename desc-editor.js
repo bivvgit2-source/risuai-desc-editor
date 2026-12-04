@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.19.1
+//@version 1.19.2
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -53,14 +53,15 @@
     .hlw>textarea{background:transparent;color:transparent;caret-color:#e5e7eb;overflow-y:auto}
     .hlw>textarea::selection{background:rgba(79,107,237,.45);color:transparent}
     .hl{box-sizing:border-box;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;border-style:solid;border-color:transparent;pointer-events:none;color:#e5e7eb}
-    .hl .m{color:#c39bff}
-    .hl .t{color:#7fb3ff}
-    .hl .h{color:#f5c542}
-    .hl .b{color:#ff9e64}
-    .hl .i{color:#9ece6a}
-    .hl .q{color:#7dcfff}
-    .hl .c{color:#f7768e;background:rgba(255,255,255,.06);border-radius:3px}
-    .hl .bq{color:#9aa5ce}
+    .hl .m{color:#ff9e64}
+    .hl .t{color:#c39bff}
+    .hl .h1{color:#3d7bff}
+    .hl .h2{color:#6a9bff}
+    .hl .h3{color:#97baff}
+    .hl .h4{color:#a9c4ff}
+    .hl .b{color:#f5c542}
+    .hl .c{color:#9ece6a;background:rgba(255,255,255,.06);border-radius:3px}
+    .hl .bq{color:#9ece6a}
     .lore{position:relative;flex:1;display:flex;gap:10px;min-height:0;height:100%;width:100%}
     .list{width:270px;flex-shrink:0;scrollbar-gutter:stable;min-height:0;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
     .list>*{flex-shrink:0}
@@ -132,8 +133,8 @@
   const SUN = LUCIDE('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>');
 
   // 마크다운 강조: 입력칸 뒤에 같은 글자를 색칠한 층을 겹침 (글자 폭이 바뀌지 않도록 색만 사용)
-  const HL_RE = /(\{\{[\s\S]*?\}\})|(<\/?[A-Za-z][^<>\n]*>)|(^#{1,6} [^\n]*)|(\*\*[^*\n]+?\*\*)|(\*[^*\n]+?\*)|("[^"\n]*"|“[^”\n]*”)|(`[^`\n]+`)|(^>[^\n]*)/gm;
-  const HL_CLS = ['m', 't', 'h', 'b', 'i', 'q', 'c', 'bq'];
+  const HL_RE = /(\{\{[\s\S]*?\}\})|(<\/?[A-Za-z][^<>\n]*>)|(^#{1,6} [^\n]*)|(\*\*[^*\n]+?\*\*)|(`[^`\n]+`)|(^>)/gm;
+  const HL_CLS = ['m', 't', 'h', 'b', 'c', 'bq'];
   function highlight(text) {
     let out = '';
     let pos = 0;
@@ -141,7 +142,9 @@
     for (let mt; (mt = HL_RE.exec(text));) {
       if (!mt[0]) { HL_RE.lastIndex++; continue; }
       const k = mt.slice(1).findIndex((g) => g !== undefined);
-      out += esc(text.slice(pos, mt.index)) + `<span class="${HL_CLS[k]}">${esc(mt[0])}</span>`;
+      // 제목: # 가장 진하게 ~ #### 이하 가장 연하게
+      const cls = HL_CLS[k] === 'h' ? 'h' + Math.min(mt[0].indexOf(' '), 4) : HL_CLS[k];
+      out += esc(text.slice(pos, mt.index)) + `<span class="${cls}">${esc(mt[0])}</span>`;
       pos = mt.index + mt[0].length;
     }
     return out + esc(text.slice(pos));
@@ -391,7 +394,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.19.1</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.19.2</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
