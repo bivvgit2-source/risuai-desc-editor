@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.13.0
+//@version 1.14.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -91,26 +91,6 @@
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
   let opening = false;
-  let rootDoc = null;
-
-  // RisuAI 캐릭터 설정에서 로어북 탭이 열려 있으면 'lore' / 'clore'(챗 하위 탭)를 반환
-  async function detectStartTab() {
-    try {
-      if (!rootDoc) return null;
-      const icon = await rootDoc.querySelector('.risu-charconfig-tabs button.text-textcolor .lucide-book, button.text-textcolor.w-16 .lucide-book');
-      if (!icon) return null;
-      const segs = await rootDoc.querySelectorAll('.risu-seg-wrap');
-      const n = await segs.length();
-      for (let i = 0; i < n; i++) {
-        const btns = await (await segs.at(i)).querySelectorAll('button');
-        if (await btns.length() !== 3) continue;
-        if (await (await btns.at(1)).hasClass('bg-selected')) return 'clore';
-      }
-      return 'lore';
-    } catch {
-      return null;
-    }
-  }
 
   async function openEditor() {
     if (opening) return;
@@ -121,7 +101,6 @@
       const charIdx = await risuai.getCurrentCharacterIndex();
       const chatIdx = await risuai.getCurrentChatIndex();
       const chat = await risuai.getChatFromIndex(charIdx, chatIdx);
-      const startTab = await detectStartTab();
 
       const values = {};
       FIELDS.forEach((f) => { values[f.key] = char[f.key] ?? ''; });
@@ -149,9 +128,11 @@
         { key: 'alt', label: '추가 첫 메시지' },
       ];
       const isBook = (k) => k === 'lore' || k === 'clore';
-      let cur = startTab ?? tabList[0].key;
+      let cur = tabList[0].key;
       // 아래 변수들은 현재 선택된 로어북 탭의 상태를 가리킴
-      let { arr: lore, collapsed, sel: loreSel } = books[isBook(cur) ? cur : 'lore'];
+      let lore = books.lore.arr;
+      let collapsed = books.lore.collapsed;
+      let loreSel = books.lore.sel;
       let listScroll = 0;
       const firstVisible = () => firstTop(lore);
       const switchBook = (k) => {
@@ -171,7 +152,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.13.0</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.14.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -598,8 +579,8 @@
   );
 
   // 단축키: Ctrl+Shift+A (포커스된 입력칸 정보를 API가 주지 않아 전역 단축키로 동작)
-  rootDoc = await risuai.getRootDocument();
-  await rootDoc?.addEventListener('keydown', (e) => {
+  const rootDoc = await risuai.getRootDocument();
+  await rootDoc.addEventListener('keydown', (e) => {
     if (e.ctrlKey && !e.altKey && !e.metaKey && e.shiftKey && e.code === 'KeyA') openEditor();
   });
 
