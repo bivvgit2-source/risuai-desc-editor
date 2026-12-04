@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.6.0
+//@version 1.6.1
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -96,7 +96,7 @@
       ];
       let cur = tabList[0].key;
       let loreSel = 0;
-      const collapsed = new Set();
+      const collapsed = new Set(lore.filter((l) => l.mode === 'folder').map((l) => l.key));
       let listScroll = 0;
 
       document.head.innerHTML = `<style>${css}</style>`;
@@ -107,7 +107,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · v1.6.0</span>
+            <span class="cnt"><span id="cnt"></span> · v1.6.1</span>
             <span>
               <button class="act close" id="close">닫기</button>
               <button class="act save" id="save">저장</button>
