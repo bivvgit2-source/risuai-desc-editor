@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.11.3
+//@version 1.11.4
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -103,8 +103,9 @@
         { key: 'lore', label: '로어북' },
       ];
       let cur = tabList[0].key;
-      let loreSel = 0;
       const collapsed = new Set(lore.filter((l) => l.mode === 'folder').map((l) => l.key));
+      const firstVisible = () => lore.findIndex((l) => l.mode !== 'folder' && !l.folder);
+      let loreSel = firstVisible();
       let listScroll = 0;
       let listHidden = true;
       let keysOpen = false;
@@ -167,7 +168,9 @@
           pop.remove();
           if (isLore) {
             lore.splice(0, lore.length, ...JSON.parse(JSON.stringify(initial.lore)));
-            loreSel = 0;
+            collapsed.clear();
+            lore.forEach((l) => { if (l.mode === 'folder') collapsed.add(l.key); });
+            loreSel = firstVisible();
             renderLore();
           } else if (ta && ta.isConnected) {
             // 전체 선택 후 삽입하면 되돌리기 기록이 유지됨
@@ -381,7 +384,9 @@
             const it = lore[Number(el.dataset.i)];
             const idx = Number(el.dataset.i);
             if (it.mode === 'folder') {
-              if (collapsed.has(it.key)) { collapsed.delete(it.key); loreSel = idx; } else { collapsed.add(it.key); loreSel = -1; }
+              if (collapsed.has(it.key)) { collapsed.delete(it.key); loreSel = idx; }
+              else if (loreSel !== idx) loreSel = idx;
+              else { collapsed.add(it.key); loreSel = -1; }
             } else loreSel = idx;
             renderLore();
           };
