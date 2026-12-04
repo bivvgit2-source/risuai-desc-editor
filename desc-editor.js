@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.11.2
+//@version 1.11.3
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -281,7 +281,7 @@
         }
         const next = rest.map((i) => lore[i]);
         lore.splice(0, lore.length, ...next);
-        loreSel = Math.max(0, lore.indexOf(selObj));
+        loreSel = selObj ? Math.max(0, lore.indexOf(selObj)) : -1;
         renderLore();
       }
 
@@ -355,7 +355,7 @@
                 <label><input type="checkbox" id="lSel" ${e.selective ? 'checked' : ''}> 멀티플 키</label>
               </div>
               <label>내용</label><textarea id="lContent" spellcheck="false"></textarea>
-              <div class="row"><span style="flex:1"></span><button class="act del" id="delLore">삭제</button></div>` : '<div style="opacity:.6;padding:10px">항목이 없습니다.</div>'}
+              <div class="row"><span style="flex:1"></span><button class="act del" id="delLore">삭제</button></div>` : '<div style="opacity:.6;padding:10px">선택된 항목이 없습니다.</div>'}
             </div>
           </div>`;
 
@@ -379,9 +379,10 @@
         main.querySelectorAll('.item').forEach((el) => {
           el.onclick = () => {
             const it = lore[Number(el.dataset.i)];
+            const idx = Number(el.dataset.i);
             if (it.mode === 'folder') {
-              if (collapsed.has(it.key)) collapsed.delete(it.key); else collapsed.add(it.key);
-            } else loreSel = Number(el.dataset.i);
+              if (collapsed.has(it.key)) { collapsed.delete(it.key); loreSel = idx; } else { collapsed.add(it.key); loreSel = -1; }
+            } else loreSel = idx;
             renderLore();
           };
           el.querySelector('.grip').onpointerdown = (ev) => startDrag(ev, el);
