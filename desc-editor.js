@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.11.9
+//@version 1.12.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -24,6 +24,13 @@
     .tabs .tab{flex:0 0 auto;white-space:nowrap}
     .tab{padding:6px 12px;border-radius:6px;background:#2d3444;cursor:pointer;border:0;color:inherit}
     .tab.on{background:#4f6bed}
+    .tabsep{flex:0 0 1px;align-self:stretch;margin:4px 2px;background:#3a4256}
+    .alt{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}
+    .alt>textarea{flex:1;font-size:15px;padding:10px}
+    .chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;align-items:center;flex:0 0 auto}
+    .chip{flex:0 0 auto;min-width:34px;padding:6px 10px;border:0;border-radius:6px;background:#2d3444;color:inherit;cursor:pointer;font-size:13px}
+    .chip.on{background:#4f6bed}
+    .chip.add{background:#3b8a5a;color:#fff}
     textarea,input[type=text],input[type=number]{background:#151922;color:inherit;border:1px solid #3a4256;border-radius:6px;padding:8px;font-size:14px;font-family:inherit;box-sizing:border-box}
     textarea{resize:none;line-height:1.5}
     .main{flex:1;min-height:0;display:flex}
@@ -98,19 +105,42 @@
       const values = {};
       FIELDS.forEach((f) => { values[f.key] = char[f.key] ?? ''; });
       values.note = chat?.note ?? '';
-      const lore = JSON.parse(JSON.stringify(char.globalLore ?? []));
-      const initial = { values: { ...values }, lore: JSON.parse(JSON.stringify(lore)) };
+      const clone = (x) => JSON.parse(JSON.stringify(x));
+      const alts = clone(char.alternateGreetings ?? []);
+      let altSel = 0;
+      const folderKeys = (arr) => new Set(arr.filter((l) => l.mode === 'folder').map((l) => l.key));
+      const firstTop = (arr) => arr.findIndex((l) => l.mode !== 'folder' && !l.folder);
+      // 로어북 탭별 상태 (캐릭터 로어북 / 챗 로어북)
+      const books = {};
+      for (const [k, arr] of [['lore', char.globalLore], ['clore', chat?.localLore]]) {
+        const a = clone(arr ?? []);
+        books[k] = { arr: a, collapsed: folderKeys(a), sel: firstTop(a), scroll: 0 };
+      }
+      const initial = { values: { ...values }, lore: clone(books.lore.arr), clore: clone(books.clore.arr), alts: clone(alts) };
 
       const tabList = [
-        ...FIELDS,
-        { key: 'note', label: '작가의 노트' },
+        { key: 'desc', label: '설명' },
         { key: 'lore', label: '로어북' },
+        { sep: true },
+        { key: 'clore', label: '챗 로어북' },
+        { key: 'note', label: '작가의 노트' },
+        { key: 'firstMessage', label: '첫 메시지' },
+        { key: 'alt', label: '추가 첫 메시지' },
       ];
+      const isBook = (k) => k === 'lore' || k === 'clore';
       let cur = tabList[0].key;
-      const collapsed = new Set(lore.filter((l) => l.mode === 'folder').map((l) => l.key));
-      const firstVisible = () => lore.findIndex((l) => l.mode !== 'folder' && !l.folder);
-      let loreSel = firstVisible();
+      // 아래 변수들은 현재 선택된 로어북 탭의 상태를 가리킴
+      let lore = books.lore.arr;
+      let collapsed = books.lore.collapsed;
+      let loreSel = books.lore.sel;
       let listScroll = 0;
+      const firstVisible = () => firstTop(lore);
+      const switchBook = (k) => {
+        const b = isBook(cur) ? books[cur] : null;
+        if (b) { b.sel = loreSel; b.scroll = main.querySelector('.list')?.scrollTop ?? listScroll; }
+        if (!isBook(k)) return;
+        ({ arr: lore, collapsed, sel: loreSel, scroll: listScroll } = books[k]);
+      };
       let listHidden = true;
       let keysOpen = false;
 
@@ -122,7 +152,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.11.9</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.12.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -161,21 +191,26 @@
       }
 
       function confirmReset(f) {
-        const isLore = cur === 'lore';
+        const isLore = isBook(cur);
+        const isAlt = cur === 'alt';
         const pop = document.createElement('div');
         pop.className = 'pop';
-        pop.innerHTML = `<div class="pbox"><div>${isLore ? '로어북 전체를' : '현재 탭의 내용을'} 편집기를 연 시점의 상태로 되돌릴까요?</div><div class="row" style="justify-content:flex-end"><button class="act close">취소</button><button class="act del">되돌리기</button></div></div>`;
+        pop.innerHTML = `<div class="pbox"><div>${isLore ? `${cur === 'clore' ? '챗 로어북' : '로어북'} 전체를` : isAlt ? '추가 첫 메시지 전체를' : '현재 탭의 내용을'} 편집기를 연 시점의 상태로 되돌릴까요?</div><div class="row" style="justify-content:flex-end"><button class="act close">취소</button><button class="act del">되돌리기</button></div></div>`;
         document.body.appendChild(pop);
         pop.querySelector('.close').onclick = () => pop.remove();
         pop.onclick = (ev) => { if (ev.target === pop) pop.remove(); };
         pop.querySelector('.del').onclick = () => {
           pop.remove();
           if (isLore) {
-            lore.splice(0, lore.length, ...JSON.parse(JSON.stringify(initial.lore)));
+            lore.splice(0, lore.length, ...clone(initial[cur]));
             collapsed.clear();
             lore.forEach((l) => { if (l.mode === 'folder') collapsed.add(l.key); });
             loreSel = firstVisible();
             renderLore();
+          } else if (isAlt) {
+            alts.splice(0, alts.length, ...clone(initial.alts));
+            altSel = 0;
+            render();
           } else if (ta && ta.isConnected) {
             // 전체 선택 후 삽입하면 되돌리기 기록이 유지됨
             ta.focus();
@@ -207,13 +242,14 @@
         }, { passive: false });
       }
 
-      const commitText = () => { if (ta && cur !== 'lore') values[cur] = ta.value; };
+      const commitText = () => { if (ta && cur in values) values[cur] = ta.value; };
 
       function renderTabs() {
-        tabs.innerHTML = tabList.map((t) =>
-          `<button class="tab ${t.key === cur ? 'on' : ''}" data-k="${t.key}">${esc(t.label)}${t.key === 'lore' ? ` (${lore.length})` : ''}</button>`).join('');
+        const n = { lore: books.lore.arr.length, clore: books.clore.arr.length, alt: alts.length };
+        tabs.innerHTML = tabList.map((t) => (t.sep ? '<span class="tabsep"></span>' :
+          `<button class="tab ${t.key === cur ? 'on' : ''}" data-k="${t.key}">${esc(t.label)}${t.key in n ? ` (${n[t.key]})` : ''}</button>`)).join('');
         tabs.querySelectorAll('.tab').forEach((b) => {
-          b.onclick = () => { commitText(); cur = b.dataset.k; render(); };
+          b.onclick = () => { commitText(); switchBook(b.dataset.k); cur = b.dataset.k; render(); };
         });
       }
 
@@ -226,7 +262,38 @@
         upd();
       }
 
-      const folderKeySet = () => new Set(lore.filter((l) => l.mode === 'folder').map((l) => l.key));
+      function renderAlt() {
+        if (altSel >= alts.length) altSel = alts.length - 1;
+        main.innerHTML = `<div class="alt">
+          <div class="chips">${alts.map((_, i) => `<button class="chip ${i === altSel ? 'on' : ''}" data-i="${i}">${i + 1}</button>`).join('')}<button class="chip add" id="altAdd">+ 추가</button></div>
+          ${alts.length ? '<textarea id="ta" spellcheck="false"></textarea><div class="row"><span style="flex:1"></span><button class="act del" id="altDel">삭제</button></div>' : '<div style="opacity:.6;padding:10px">추가 첫 메시지가 없습니다.</div>'}
+        </div>`;
+        main.querySelectorAll('.chip[data-i]').forEach((b) => { b.onclick = () => { altSel = Number(b.dataset.i); renderAlt(); }; });
+        document.getElementById('altAdd').onclick = () => { alts.push(''); altSel = alts.length - 1; render(); document.getElementById('ta').focus(); };
+        ta = document.getElementById('ta');
+        if (!ta) { cnt.textContent = '0개'; return; }
+        ta.value = alts[altSel];
+        const upd = () => { alts[altSel] = ta.value; cnt.textContent = `${altSel + 1}/${alts.length} · ${ta.value.length.toLocaleString()}자`; };
+        ta.oninput = upd;
+        upd();
+        document.getElementById('altDel').onclick = () => {
+          const pop = document.createElement('div');
+          pop.className = 'pop';
+          pop.innerHTML = `<div class="pbox"><div>${altSel + 1}번 추가 첫 메시지를 삭제할까요?</div><div class="row" style="justify-content:flex-end"><button class="act close">취소</button><button class="act del">삭제</button></div></div>`;
+          document.body.appendChild(pop);
+          pop.querySelector('.close').onclick = () => pop.remove();
+          pop.onclick = (ev) => { if (ev.target === pop) pop.remove(); };
+          pop.querySelector('.del').onclick = () => {
+            pop.remove();
+            alts.splice(altSel, 1);
+            if (altSel > 0 && altSel >= alts.length) altSel--;
+            render();
+            scheduleSave();
+          };
+        };
+      }
+
+      const folderKeySet = () => folderKeys(lore);
       const inFolder = (l) => l.mode !== 'folder' && !!l.folder && folderKeySet().has(l.folder);
 
       // 배열 순서대로, 폴더 바로 뒤에 그 폴더의 항목을 붙여서 표시
@@ -447,12 +514,12 @@
 
       function render() {
         renderTabs();
-        if (cur === 'lore') renderLore(); else renderText();
+        if (isBook(cur)) renderLore(); else if (cur === 'alt') renderAlt(); else renderText();
       }
       render();
 
       // 변경 즉시 자동 저장 (입력 후 0.5초 뒤, 내용이 바뀐 경우에만)
-      const snapshot = () => JSON.stringify([values, lore]);
+      const snapshot = () => JSON.stringify([values, books.lore.arr, books.clore.arr, alts]);
       let savedSnap = snapshot();
       let timer = null;
       let chain = Promise.resolve();
@@ -468,10 +535,12 @@
             const latest = await risuai.getCharacter();
             FIELDS.forEach((f) => { latest[f.key] = data[0][f.key]; });
             latest.globalLore = data[1];
+            latest.alternateGreetings = data[3];
             await risuai.setCharacter(latest);
             const latestChat = await risuai.getChatFromIndex(charIdx, chatIdx);
             if (latestChat) {
               latestChat.note = data[0].note;
+              latestChat.localLore = data[2];
               await risuai.setChatToIndex(charIdx, chatIdx, latestChat);
             }
           } catch (err) {
