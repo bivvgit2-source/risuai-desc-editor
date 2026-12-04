@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.11.6
+//@version 1.11.7
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -34,9 +34,9 @@
     .sub{margin-left:16px}
     .item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;border-top:2px solid transparent;border-bottom:2px solid transparent}
     .item .name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-    .item .count{flex:0 0 auto;min-width:20px;padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.12);font-size:11px;text-align:center;opacity:.85}
+    .item .count{flex:0 0 auto;font-size:11px;opacity:.7}
     .finner{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
-    .item .fold{flex:0 0 auto;width:24px;font-size:20px;line-height:1;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none;padding:2px 6px;margin:-2px -6px -2px 0;cursor:pointer}
+    .item .fold{flex:0 0 auto;width:16px;font-size:18px;line-height:1;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none;padding:2px 4px;margin:-2px -4px -2px -2px;cursor:pointer}
     .item .grip{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 0;color:#e5e7eb;opacity:.7;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
     .item .grip svg{width:16px;height:16px;pointer-events:none}
     .item.on{background:#4f6bed}
@@ -120,7 +120,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.11.6</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.11.7</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
