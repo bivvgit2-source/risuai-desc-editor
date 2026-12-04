@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.14.0
+//@version 1.15.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -13,7 +13,15 @@
   const css = `
     html,body{margin:0;height:100%;background:rgba(0,0,0,.6);font-family:sans-serif;color:#e5e7eb}
     .wrap{box-sizing:border-box;height:100%;padding:3vh 3vw;display:flex;justify-content:center}
-    .box{background:#1f2430;border-radius:10px;width:min(1000px,100%);height:100%;display:flex;flex-direction:column;padding:14px;box-sizing:border-box;gap:10px}
+    .box{position:relative;background:#1f2430;border-radius:10px;width:min(1200px,100%);height:100%;display:flex;padding:14px;box-sizing:border-box;gap:12px}
+    .content{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+    .bots{width:190px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;min-height:0}
+    .bots input{width:100%;background:#151922;color:inherit;border:1px solid #3a4256;border-radius:6px;padding:7px 8px;font-size:13px;box-sizing:border-box}
+    .botlist{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:4px}
+    .bot{flex-shrink:0;padding:7px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bot.on{background:#4f6bed}
+    .bots .msg{opacity:.6;font-size:13px;padding:6px}
+    .bot-toggle{display:none}
     *{scrollbar-width:thin;scrollbar-color:#3a4256 transparent}
     ::-webkit-scrollbar{width:8px;height:8px}
     ::-webkit-scrollbar-track{background:transparent}
@@ -67,6 +75,9 @@
     .keys-toggle{padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer;text-align:left}
     .keys{display:flex;flex-direction:column;gap:6px}
     @media (max-width:700px){
+      .bot-toggle{display:block;flex:0 0 auto;padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .bots{position:absolute;top:46px;left:10px;z-index:6;width:min(320px,calc(100% - 20px));max-height:70vh;padding:8px;box-sizing:border-box;background:rgba(31,36,48,.9);border:1px solid #3a4256;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+      .bots.hidden{display:none}
       .addbar{top:-8px;margin-top:-8px;padding-top:8px}
       .list-toggle{display:block;padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer}
       .lore.list-hidden .list{display:none}
@@ -91,16 +102,81 @@
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
   let opening = false;
+  let switching = false;
+  // 봇 선택 패널 상태 (편집기를 다시 그려도 유지)
+  let botCache = null;
+  let botsOpen = false;
+  let botQuery = '';
+  let botScroll = 0;
+  // 현재 편집 중인 봇
+  let editor = null;
+
+  function renderBots() {
+    const panel = document.getElementById('bots');
+    const listEl = document.getElementById('botList');
+    if (!panel || !listEl || !editor) return;
+    panel.classList.toggle('hidden', !botsOpen);
+    const tg = document.getElementById('botToggle');
+    tg.textContent = `${botsOpen ? '▾' : '▸'} 봇: ${editor.name || '(이름 없음)'}`;
+    if (!botCache) { listEl.innerHTML = '<div class="msg">봇 목록 불러오는 중…</div>'; return; }
+    const q = botQuery.trim().toLowerCase();
+    const shown = botCache.filter((b) => !q || b.name.toLowerCase().includes(q));
+    listEl.innerHTML = shown.map((b) => `<div class="bot ${b.idx === editor.charIdx ? 'on' : ''}" data-b="${b.idx}">${esc(b.name || '(이름 없음)')}</div>`).join('') || '<div class="msg">결과 없음</div>';
+    listEl.scrollTop = botScroll;
+    listEl.querySelectorAll('.bot').forEach((el) => { el.onclick = () => switchBot(Number(el.dataset.b)); });
+  }
+
+  async function loadBots() {
+    const list = [];
+    for (let i = 0; ; i++) {
+      const c = await risuai.getCharacterFromIndex(i);
+      if (!c) break;
+      if (c.type !== 'group' && !c.trashTime) list.push({ idx: i, name: c.name ?? '' });
+    }
+    botCache = list;
+    renderBots();
+  }
+
+  async function switchBot(idx) {
+    if (switching || !editor || idx === editor.charIdx) return;
+    switching = true;
+    try {
+      const tab = editor.tab();
+      await editor.flush();
+      const c = await risuai.getCharacterFromIndex(idx);
+      if (!c) return;
+      await buildEditor(idx, c.chatPage ?? 0, tab);
+    } finally {
+      switching = false;
+    }
+  }
 
   async function openEditor() {
     if (opening) return;
     opening = true;
     try {
-      const char = await risuai.getCharacter();
-      if (!char) { await risuai.log('캐릭터가 선택되지 않았습니다.'); return; }
       const charIdx = await risuai.getCurrentCharacterIndex();
       const chatIdx = await risuai.getCurrentChatIndex();
+      botCache = null;
+      if (!(await buildEditor(charIdx, chatIdx, null))) return;
+      await risuai.showContainer('fullscreen');
+      loadBots().catch((err) => risuai.log('봇 목록 불러오기 실패: ' + err));
+    } finally {
+      opening = false;
+    }
+  }
+
+  let ac = null;
+
+  async function buildEditor(charIdx, chatIdx, startTab) {
+    {
+      const char = await risuai.getCharacterFromIndex(charIdx);
+      if (!char) { await risuai.log('캐릭터가 선택되지 않았습니다.'); return false; }
       const chat = await risuai.getChatFromIndex(charIdx, chatIdx);
+      // 이전 편집기 화면에 걸린 이벤트 정리
+      ac?.abort();
+      ac = new AbortController();
+      const sig = { signal: ac.signal };
 
       const values = {};
       FIELDS.forEach((f) => { values[f.key] = char[f.key] ?? ''; });
@@ -128,11 +204,9 @@
         { key: 'alt', label: '추가 첫 메시지' },
       ];
       const isBook = (k) => k === 'lore' || k === 'clore';
-      let cur = tabList[0].key;
+      let cur = startTab && tabList.some((t) => t.key === startTab) ? startTab : tabList[0].key;
       // 아래 변수들은 현재 선택된 로어북 탭의 상태를 가리킴
-      let lore = books.lore.arr;
-      let collapsed = books.lore.collapsed;
-      let loreSel = books.lore.sel;
+      let { arr: lore, collapsed, sel: loreSel } = books[isBook(cur) ? cur : 'lore'];
       let listScroll = 0;
       const firstVisible = () => firstTop(lore);
       const switchBook = (k) => {
@@ -147,15 +221,19 @@
       document.head.innerHTML = `<style>${css}</style>`;
       document.body.innerHTML = `
         <div class="wrap"><div class="box">
+          <div class="bots hidden" id="bots"><input type="search" id="botQ" placeholder="봇 검색"><div class="botlist" id="botList"></div></div>
+          <div class="content">
+          <button class="bot-toggle" id="botToggle"></button>
           <div class="tabs" id="tabs"></div>
           <div class="main" id="main"></div>
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.14.0</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.15.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
+          </div>
           </div>
         </div></div>`;
 
@@ -168,7 +246,7 @@
       document.body.addEventListener('focusin', (ev) => {
         const t = ev.target;
         if (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type === 'text')) lastField = t;
-      });
+      }, sig);
 
       const MACROS = ['{{user}}', '{{char}}', '{{#when {{? {{getglobalvar::toggle_토글이름}}=1}} }}', '{{#when {{getglobalvar::toggle_토글이름}} }}', '{{/when}}', '@@depth 0', '@@position pt_summary'];
       const macrosEl = document.getElementById('macros');
@@ -532,11 +610,11 @@
         const data = JSON.parse(snap);
         chain = chain.then(async () => {
           try {
-            const latest = await risuai.getCharacter();
+            const latest = await risuai.getCharacterFromIndex(charIdx);
             FIELDS.forEach((f) => { latest[f.key] = data[0][f.key]; });
             latest.globalLore = data[1];
             latest.alternateGreetings = data[3];
-            await risuai.setCharacter(latest);
+            await risuai.setCharacterToIndex(charIdx, latest);
             const latestChat = await risuai.getChatFromIndex(charIdx, chatIdx);
             if (latestChat) {
               latestChat.note = data[0].note;
@@ -551,20 +629,22 @@
         return chain;
       };
       const scheduleSave = () => { clearTimeout(timer); timer = setTimeout(saveNow, 500); };
-      document.body.addEventListener('input', scheduleSave);
-      document.body.addEventListener('change', scheduleSave);
-      document.body.addEventListener('click', scheduleSave);
-      document.body.addEventListener('pointerup', scheduleSave);
+      for (const t of ['input', 'change', 'click', 'pointerup']) document.body.addEventListener(t, scheduleSave, sig);
+      const flush = async () => { clearTimeout(timer); await saveNow(); };
 
       document.getElementById('close').onclick = async () => {
-        clearTimeout(timer);
-        await saveNow();
+        await flush();
         await risuai.hideContainer();
       };
 
-      await risuai.showContainer('fullscreen');
-    } finally {
-      opening = false;
+      editor = { charIdx, name: char.name ?? '', flush, tab: () => cur };
+      const botQ = document.getElementById('botQ');
+      botQ.value = botQuery;
+      botQ.oninput = () => { botQuery = botQ.value; botScroll = 0; renderBots(); };
+      document.getElementById('botList').onscroll = (ev) => { botScroll = ev.target.scrollTop; };
+      document.getElementById('botToggle').onclick = () => { botsOpen = !botsOpen; renderBots(); };
+      renderBots();
+      return true;
     }
   }
 
