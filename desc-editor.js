@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.9.1
+//@version 1.10.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -53,14 +53,15 @@
     .macros button:active{background:#4f6bed}
     .form{min-width:0}
     .row{flex-wrap:wrap}
-    .list-toggle{display:none}
+    .list-toggle,.list-close{display:none}
     @media (max-width:700px){
       .list-toggle{display:block;padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer}
       .lore.list-hidden .list{display:none}
+      .list-close{display:block;padding:8px;border:0;border-radius:6px;background:#3a4256;color:inherit;font-size:14px;cursor:pointer}
       .wrap{padding:0}
       .box{border-radius:0;padding:10px}
       .lore{flex-direction:column}
-      .list{width:auto;max-height:60%;flex:0 0 auto}
+      .list{position:fixed;inset:8px;z-index:5;width:auto;max-height:none;padding:10px;background:#1f2430;border:1px solid #3a4256;border-radius:10px;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
       .form{overflow-y:auto;flex:1}
       .form textarea{flex:1 0 auto;min-height:400px}
       .form input[type=text],.form input[type=number]{width:100%}
@@ -104,7 +105,7 @@
       let loreSel = 0;
       const collapsed = new Set(lore.filter((l) => l.mode === 'folder').map((l) => l.key));
       let listScroll = 0;
-      let listHidden = false;
+      let listHidden = true;
 
       document.head.innerHTML = `<style>${css}</style>`;
       document.body.innerHTML = `
@@ -333,8 +334,9 @@
         const order = displayOrder().filter((i) => !(inFolder(lore[i]) && collapsed.has(lore[i].folder)));
         main.innerHTML = `
           <div class="lore ${listHidden ? 'list-hidden' : ''}">
-            <button class="list-toggle" id="listToggle">${listHidden ? '▸ 목록 펼치기' : '▾ 목록 접기'}</button>
+            <button class="list-toggle" id="listToggle">▸ 목록 펼치기</button>
             <div class="list">
+              <button class="list-close" id="listClose">✕ 목록 닫기</button>
               <button class="act add" id="addLore">+ 새 항목</button>
               <button class="act add" id="addFolder">+ 새 폴더</button>
               ${order.map((i) => { const l = lore[i]; const f = l.mode === 'folder';
@@ -372,12 +374,14 @@
           render();
         };
         main.querySelector('.list').scrollTop = listScroll;
-        document.getElementById('listToggle').onclick = () => { listHidden = !listHidden; renderLore(); };
+        document.getElementById('listToggle').onclick = () => { listHidden = false; renderLore(); };
+        document.getElementById('listClose').onclick = () => { listHidden = true; renderLore(); };
         main.querySelectorAll('.item').forEach((el) => {
           el.onclick = () => {
             loreSel = Number(el.dataset.i);
             const k = lore[loreSel].mode === 'folder' ? lore[loreSel].key : null;
             if (k) { if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k); }
+            else listHidden = true;
             renderLore();
           };
           el.querySelector('.grip').onpointerdown = (ev) => startDrag(ev, el);
