@@ -1,0 +1,372 @@
+//@name desc_editor_popup
+//@display-name 디스크립션/노트/로어북 편집 팝업
+//@api 3.0
+//@version 1.3.0
+//@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
+
+(async () => {
+  const FIELDS = [
+    { key: 'desc', label: '디스크립션' },
+    { key: 'firstMessage', label: '첫 메시지' },
+  ];
+
+  const css = `
+    html,body{margin:0;height:100%;background:rgba(0,0,0,.6);font-family:sans-serif;color:#e5e7eb}
+    .wrap{box-sizing:border-box;height:100%;padding:3vh 3vw;display:flex;justify-content:center}
+    .box{background:#1f2430;border-radius:10px;width:min(1000px,100%);height:100%;display:flex;flex-direction:column;padding:14px;box-sizing:border-box;gap:10px}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap}
+    .tab{padding:6px 12px;border-radius:6px;background:#2d3444;cursor:pointer;border:0;color:inherit}
+    .tab.on{background:#4f6bed}
+    textarea,input[type=text],input[type=number]{background:#151922;color:inherit;border:1px solid #3a4256;border-radius:6px;padding:8px;font-size:14px;font-family:inherit;box-sizing:border-box}
+    textarea{resize:none;line-height:1.5}
+    .main{flex:1;min-height:0;display:flex}
+    .main>textarea{flex:1;font-size:15px;padding:10px}
+    .lore{flex:1;display:flex;gap:10px;min-height:0;height:100%;width:100%}
+    .list{width:230px;flex-shrink:0;min-height:0;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+    .list>*{flex-shrink:0}
+    .sub{margin-left:16px}
+    .item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;border-top:2px solid transparent;border-bottom:2px solid transparent}
+    .item .name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .item .grip{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 0;color:#e5e7eb;opacity:.7;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+    .item .grip svg{width:16px;height:16px;pointer-events:none}
+    .item.on{background:#4f6bed}
+    .item.dragging{opacity:.35}
+    .item.drop-before{border-top-color:#f5c542}
+    .item.drop-after{border-bottom-color:#f5c542}
+    .item.drop-into{outline:2px solid #f5c542}
+    .form{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0}
+    .form textarea{flex:1}
+    .form label{font-size:12px;opacity:.7}
+    .row{display:flex;gap:8px;align-items:center}
+    .bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .cnt{font-size:13px;opacity:.7}
+    .macros{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    .macros button{padding:4px 9px;border:0;border-radius:5px;background:#2d3444;color:inherit;font-size:12px;cursor:pointer}
+    .macros button:active{background:#4f6bed}
+    .macros .sep{width:1px;align-self:stretch;background:#3a4256;margin:0 4px}
+    button.act{padding:8px 18px;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:14px}
+    .save{background:#4f6bed}.close{background:#4b5263}.del{background:#b3433f}.add{background:#3b8a5a}
+  `;
+
+  const ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
+  const GRIP = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>';
+
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+  let opening = false;
+
+  async function openEditor() {
+    if (opening) return;
+    opening = true;
+    try {
+      const char = await risuai.getCharacter();
+      if (!char) { await risuai.log('캐릭터가 선택되지 않았습니다.'); return; }
+      const charIdx = await risuai.getCurrentCharacterIndex();
+      const chatIdx = await risuai.getCurrentChatIndex();
+      const chat = await risuai.getChatFromIndex(charIdx, chatIdx);
+
+      const values = {};
+      FIELDS.forEach((f) => { values[f.key] = char[f.key] ?? ''; });
+      values.note = chat?.note ?? '';
+      const lore = JSON.parse(JSON.stringify(char.globalLore ?? []));
+
+      const tabList = [
+        ...FIELDS,
+        { key: 'note', label: '작가의 노트' },
+        { key: 'lore', label: '로어북' },
+      ];
+      let cur = tabList[0].key;
+      let loreSel = 0;
+
+      document.head.innerHTML = `<style>${css}</style>`;
+      document.body.innerHTML = `
+        <div class="wrap"><div class="box">
+          <div class="tabs" id="tabs"></div>
+          <div class="main" id="main"></div>
+          <div class="macros" id="macros"></div>
+          <div class="bar">
+            <span class="cnt"><span id="cnt"></span> · v1.3.0</span>
+            <span>
+              <button class="act close" id="close">닫기</button>
+              <button class="act save" id="save">저장</button>
+            </span>
+          </div>
+        </div></div>`;
+
+      const main = document.getElementById('main');
+      const cnt = document.getElementById('cnt');
+      const tabs = document.getElementById('tabs');
+      let ta = null;
+      let lastField = null;
+
+      document.body.addEventListener('focusin', (ev) => {
+        const t = ev.target;
+        if (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type === 'text')) lastField = t;
+      });
+
+      const MACROS = ['{{user}}', '{{char}}', '{{lastmessage}}', '{{time}}', '{{date}}', '{{random}}'];
+      const macrosEl = document.getElementById('macros');
+      macrosEl.innerHTML = `<button data-a="undo">↶ 되돌리기</button><button data-a="redo">↷ 다시하기</button><span class="sep"></span>`
+        + MACROS.map((m, i) => `<button data-m="${i}">${esc(m)}</button>`).join('');
+      // mousedown/pointerdown을 막아서 입력칸의 포커스와 커서 위치가 유지되게 함
+      macrosEl.onpointerdown = (ev) => ev.preventDefault();
+      macrosEl.onmousedown = (ev) => ev.preventDefault();
+      macrosEl.onclick = (ev) => {
+        const b = ev.target.closest('button');
+        if (!b) return;
+        const f = lastField && lastField.isConnected ? lastField : (ta && ta.isConnected ? ta : null);
+        if (!f) return;
+        f.focus();
+        if (b.dataset.a) { document.execCommand(b.dataset.a); return; }
+        const text = MACROS[Number(b.dataset.m)];
+        // execCommand는 브라우저의 되돌리기 기록을 유지함
+        if (!document.execCommand('insertText', false, text)) {
+          f.setRangeText(text, f.selectionStart, f.selectionEnd, 'end');
+          f.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      };
+
+      const commitText = () => { if (ta && cur !== 'lore') values[cur] = ta.value; };
+
+      function renderTabs() {
+        tabs.innerHTML = tabList.map((t) =>
+          `<button class="tab ${t.key === cur ? 'on' : ''}" data-k="${t.key}">${esc(t.label)}${t.key === 'lore' ? ` (${lore.length})` : ''}</button>`).join('');
+        tabs.querySelectorAll('.tab').forEach((b) => {
+          b.onclick = () => { commitText(); cur = b.dataset.k; render(); };
+        });
+      }
+
+      function renderText() {
+        main.innerHTML = '<textarea id="ta" spellcheck="false"></textarea>';
+        ta = document.getElementById('ta');
+        ta.value = values[cur];
+        const upd = () => { cnt.textContent = `${ta.value.length.toLocaleString()}자`; };
+        ta.oninput = upd;
+        upd();
+        ta.focus();
+      }
+
+      const folderKeySet = () => new Set(lore.filter((l) => l.mode === 'folder').map((l) => l.key));
+      const inFolder = (l) => l.mode !== 'folder' && !!l.folder && folderKeySet().has(l.folder);
+
+      // 배열 순서대로, 폴더 바로 뒤에 그 폴더의 항목을 붙여서 표시
+      function displayOrder() {
+        const fk = folderKeySet();
+        const order = [];
+        lore.forEach((l, i) => {
+          if (l.mode === 'folder') {
+            order.push(i);
+            lore.forEach((c, j) => { if (c.mode !== 'folder' && c.folder === l.key) order.push(j); });
+          } else if (!(l.folder && fk.has(l.folder))) order.push(i);
+        });
+        return order;
+      }
+
+      function blockOf(i) {
+        const l = lore[i];
+        if (l.mode !== 'folder') return [i];
+        return [i, ...lore.map((c, j) => (c.mode !== 'folder' && c.folder === l.key ? j : -1)).filter((j) => j >= 0)];
+      }
+
+      function moveLore(from, to, pos) {
+        if (from === to) return;
+        const selObj = lore[loreSel];
+        const src = lore[from];
+        let tgt = lore[to];
+        const srcIsFolder = src.mode === 'folder';
+        let newFolder = null;
+
+        if (srcIsFolder) {
+          // 폴더는 폴더 안으로 들어갈 수 없음: 대상이 폴더 안 항목이면 그 폴더 기준으로
+          if (inFolder(tgt)) { to = lore.findIndex((l) => l.mode === 'folder' && l.key === tgt.folder); tgt = lore[to]; pos = 'after'; }
+          if (pos === 'into') pos = 'after';
+          if (to === from) return;
+        } else if (pos === 'into') {
+          newFolder = tgt.key;
+        } else if (tgt.mode === 'folder') {
+          newFolder = pos === 'after' ? tgt.key : '';
+        } else {
+          newFolder = inFolder(tgt) ? tgt.folder : '';
+        }
+
+        const order = displayOrder();
+        const block = blockOf(from);
+        const rest = order.filter((i) => !block.includes(i));
+        let at;
+        if (pos === 'into' || (!srcIsFolder && tgt.mode === 'folder' && pos === 'after')) {
+          at = rest.indexOf(to) + 1;
+        } else if (pos === 'before') {
+          at = rest.indexOf(to);
+        } else {
+          const tb = tgt.mode === 'folder' ? blockOf(to) : [to];
+          at = Math.max(...tb.map((i) => rest.indexOf(i))) + 1;
+        }
+        rest.splice(at, 0, ...block);
+
+        if (!srcIsFolder) {
+          if (newFolder) src.folder = newFolder; else delete src.folder;
+        }
+        const next = rest.map((i) => lore[i]);
+        lore.splice(0, lore.length, ...next);
+        loreSel = Math.max(0, lore.indexOf(selObj));
+        renderLore();
+      }
+
+      function startDrag(ev, el) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const list = main.querySelector('.list');
+        const from = Number(el.dataset.i);
+        let target = null;
+        let pos = null;
+        el.classList.add('dragging');
+        const clear = () => list.querySelectorAll('.item').forEach((x) => x.classList.remove('drop-before', 'drop-after', 'drop-into'));
+
+        const onMove = (e) => {
+          const r = list.getBoundingClientRect();
+          if (e.clientY < r.top + 30) list.scrollTop -= 8;
+          else if (e.clientY > r.bottom - 30) list.scrollTop += 8;
+          clear();
+          target = null;
+          const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('.item');
+          if (!hit || hit === el) return;
+          const hr = hit.getBoundingClientRect();
+          const y = (e.clientY - hr.top) / hr.height;
+          const hl = lore[Number(hit.dataset.i)];
+          if (hl.mode === 'folder' && lore[from].mode !== 'folder' && y > 0.25 && y < 0.75) pos = 'into';
+          else pos = y < 0.5 ? 'before' : 'after';
+          target = Number(hit.dataset.i);
+          hit.classList.add('drop-' + pos);
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          clear();
+          el.classList.remove('dragging');
+          if (target !== null) moveLore(from, target, pos);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      }
+
+      function renderLore() {
+        ta = null;
+        cnt.textContent = `${lore.length}개 항목`;
+        if (loreSel >= lore.length) loreSel = lore.length - 1;
+        const e = lore[loreSel];
+        const isFolder = e?.mode === 'folder';
+        const order = displayOrder();
+        main.innerHTML = `
+          <div class="lore">
+            <div class="list">
+              <button class="act add" id="addLore">+ 새 항목</button>
+              <button class="act add" id="addFolder">+ 새 폴더</button>
+              ${order.map((i) => { const l = lore[i]; const f = l.mode === 'folder';
+                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span><span class="name">${f ? '📁 ' : ''}${esc(l.comment || l.key || '(제목 없음)')}</span></div>`; }).join('')}
+            </div>
+            <div class="form">
+              ${e && isFolder ? `<label>폴더 이름</label><input type="text" id="lComment" value="${esc(e.comment)}"><div class="row"><span style="flex:1"></span><button class="act del" id="delLore">폴더 삭제 (안의 항목 포함)</button></div>` : e ? `
+              <label>제목(메모)</label><input type="text" id="lComment" value="${esc(e.comment)}">
+              <label>활성화 키 (쉼표로 구분)</label><input type="text" id="lKey" value="${esc(e.key)}">
+              <label>보조 키 (선택적 사용 시)</label><input type="text" id="lSecond" value="${esc(e.secondkey)}">
+              <div class="row">
+                <label><input type="checkbox" id="lAlways" ${e.alwaysActive ? 'checked' : ''}> 항상 활성화</label>
+                <label><input type="checkbox" id="lSel" ${e.selective ? 'checked' : ''}> 선택적</label>
+                <label>삽입 순서 <input type="number" id="lOrder" style="width:80px" value="${Number(e.insertorder ?? 100)}"></label>
+                <span style="flex:1"></span>
+                <button class="act del" id="delLore">삭제</button>
+              </div>
+              <label>내용</label><textarea id="lContent" spellcheck="false"></textarea>` : '<div style="opacity:.6;padding:10px">항목이 없습니다.</div>'}
+            </div>
+          </div>`;
+
+        document.getElementById('addLore').onclick = () => {
+          const cf = e ? (isFolder ? e.key : e.folder) : '';
+          lore.push({
+            ...(cf ? { folder: cf } : {}),
+            key: '', comment: '새 항목', content: '', mode: 'normal',
+            insertorder: 100, alwaysActive: false, secondkey: '', selective: false,
+          });
+          loreSel = lore.length - 1;
+          render();
+        };
+        document.getElementById('addFolder').onclick = () => {
+          lore.push({ key: 'folder:' + crypto.randomUUID(), comment: '새 폴더', content: '', mode: 'folder', insertorder: 100, alwaysActive: false, secondkey: '', selective: false });
+          loreSel = lore.length - 1;
+          render();
+        };
+        main.querySelectorAll('.item').forEach((el) => {
+          el.onclick = () => { loreSel = Number(el.dataset.i); renderLore(); };
+          el.querySelector('.grip').onpointerdown = (ev) => startDrag(ev, el);
+          el.querySelector('.grip').onclick = (ev) => ev.stopPropagation();
+        });
+        if (!e) return;
+        if (!isFolder) {
+          const content = document.getElementById('lContent');
+          content.value = e.content ?? '';
+          content.oninput = () => { e.content = content.value; };
+        }
+        document.getElementById('lComment').oninput = (x) => {
+          e.comment = x.target.value;
+          const it = main.querySelector('.item.on .name');
+          if (it) it.textContent = (isFolder ? '📁 ' : '') + (e.comment || e.key || '(제목 없음)');
+        };
+        document.getElementById('delLore').onclick = () => {
+          if (isFolder) {
+            const k = e.key;
+            for (let i = lore.length - 1; i >= 0; i--) if (i === loreSel || lore[i].folder === k) lore.splice(i, 1);
+          } else lore.splice(loreSel, 1);
+          render();
+        };
+        if (isFolder) return;
+        document.getElementById('lKey').oninput = (x) => { e.key = x.target.value; };
+        document.getElementById('lSecond').oninput = (x) => { e.secondkey = x.target.value; };
+        document.getElementById('lOrder').oninput = (x) => { e.insertorder = Number(x.target.value) || 0; };
+        document.getElementById('lAlways').onchange = (x) => { e.alwaysActive = x.target.checked; };
+        document.getElementById('lSel').onchange = (x) => { e.selective = x.target.checked; };
+      }
+
+      function render() {
+        renderTabs();
+        if (cur === 'lore') renderLore(); else renderText();
+      }
+      render();
+
+      document.getElementById('close').onclick = () => risuai.hideContainer();
+      document.getElementById('save').onclick = async () => {
+        commitText();
+        const latest = await risuai.getCharacter();
+        FIELDS.forEach((f) => { latest[f.key] = values[f.key]; });
+        latest.globalLore = lore;
+        await risuai.setCharacter(latest);
+
+        const latestChat = await risuai.getChatFromIndex(charIdx, chatIdx);
+        if (latestChat) {
+          latestChat.note = values.note;
+          await risuai.setChatToIndex(charIdx, chatIdx, latestChat);
+        }
+        await risuai.hideContainer();
+      };
+
+      await risuai.showContainer('fullscreen');
+    } finally {
+      opening = false;
+    }
+  }
+
+  await risuai.registerButton(
+    { name: '디스크립션 편집', icon: ICON, iconType: 'html', location: 'hamburger', id: 'desc-editor-hamburger' },
+    openEditor
+  );
+
+  // 단축키: Ctrl+Shift+A (포커스된 입력칸 정보를 API가 주지 않아 전역 단축키로 동작)
+  const rootDoc = await risuai.getRootDocument();
+  await rootDoc.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && !e.altKey && !e.metaKey && e.shiftKey && e.code === 'KeyA') openEditor();
+  });
+
+  await risuai.registerSetting('디스크립션 편집', openEditor, ICON, 'html', 'desc-editor-setting');
+})();
