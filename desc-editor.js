@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.6.2
+//@version 1.7.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -107,10 +107,9 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · v1.6.2</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.7.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
-              <button class="act save" id="save">저장</button>
             </span>
           </div>
         </div></div>`;
@@ -382,19 +381,45 @@
       }
       render();
 
-      document.getElementById('close').onclick = () => risuai.hideContainer();
-      document.getElementById('save').onclick = async () => {
-        commitText();
-        const latest = await risuai.getCharacter();
-        FIELDS.forEach((f) => { latest[f.key] = values[f.key]; });
-        latest.globalLore = lore;
-        await risuai.setCharacter(latest);
+      // 변경 즉시 자동 저장 (입력 후 0.5초 뒤, 내용이 바뀐 경우에만)
+      const snapshot = () => JSON.stringify([values, lore]);
+      let savedSnap = snapshot();
+      let timer = null;
+      let chain = Promise.resolve();
 
-        const latestChat = await risuai.getChatFromIndex(charIdx, chatIdx);
-        if (latestChat) {
-          latestChat.note = values.note;
-          await risuai.setChatToIndex(charIdx, chatIdx, latestChat);
-        }
+      const saveNow = () => {
+        commitText();
+        const snap = snapshot();
+        if (snap === savedSnap) return chain;
+        savedSnap = snap;
+        const data = JSON.parse(snap);
+        chain = chain.then(async () => {
+          try {
+            const latest = await risuai.getCharacter();
+            FIELDS.forEach((f) => { latest[f.key] = data[0][f.key]; });
+            latest.globalLore = data[1];
+            await risuai.setCharacter(latest);
+            const latestChat = await risuai.getChatFromIndex(charIdx, chatIdx);
+            if (latestChat) {
+              latestChat.note = data[0].note;
+              await risuai.setChatToIndex(charIdx, chatIdx, latestChat);
+            }
+          } catch (err) {
+            savedSnap = '';
+            await risuai.log('자동 저장 실패: ' + err);
+          }
+        });
+        return chain;
+      };
+      const scheduleSave = () => { clearTimeout(timer); timer = setTimeout(saveNow, 500); };
+      document.body.addEventListener('input', scheduleSave);
+      document.body.addEventListener('change', scheduleSave);
+      document.body.addEventListener('click', scheduleSave);
+      document.body.addEventListener('pointerup', scheduleSave);
+
+      document.getElementById('close').onclick = async () => {
+        clearTimeout(timer);
+        await saveNow();
         await risuai.hideContainer();
       };
 
