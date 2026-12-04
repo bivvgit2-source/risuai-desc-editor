@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.8.0
+//@version 1.8.1
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -110,7 +110,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.8.0</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.8.1</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -334,7 +334,7 @@
               <button class="act add" id="addLore">+ 새 항목</button>
               <button class="act add" id="addFolder">+ 새 폴더</button>
               ${order.map((i) => { const l = lore[i]; const f = l.mode === 'folder';
-                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span>${f ? `<span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}<span class="name">${f ? '📁 ' : ''}${esc(l.comment || l.key || '(제목 없음)')}</span></div>`; }).join('')}
+                return `<div class="item ${i === loreSel ? 'on' : ''} ${inFolder(l) ? 'sub' : ''}" data-i="${i}"><span class="grip" title="드래그해서 이동">${GRIP}</span><span class="name">${f ? '📁 ' : ''}${esc(l.comment || l.key || '(제목 없음)')}</span>${f ? `<span class="fold" data-f="${esc(l.key)}">${collapsed.has(l.key) ? '▸' : '▾'}</span>` : ''}</div>`; }).join('')}
             </div>
             <div class="form">
               ${e && isFolder ? `<label>폴더 이름</label><input type="text" id="lComment" value="${esc(e.comment)}"><div class="row"><span style="flex:1"></span><button class="act del" id="delLore">폴더 삭제 (안의 항목 포함)</button></div>` : e ? `
