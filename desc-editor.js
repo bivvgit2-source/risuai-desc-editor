@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.8.1
+//@version 1.8.2
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -34,7 +34,7 @@
     .sub{margin-left:16px}
     .item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;border-top:2px solid transparent;border-bottom:2px solid transparent}
     .item .name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-    .item .fold{flex:0 0 auto;width:20px;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none;pointer-events:none}
+    .item .fold{flex:0 0 auto;width:24px;font-size:20px;line-height:1;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none;pointer-events:none}
     .item .grip{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 0;color:#e5e7eb;opacity:.7;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
     .item .grip svg{width:16px;height:16px;pointer-events:none}
     .item.on{background:#4f6bed}
@@ -110,7 +110,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.8.1</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.8.2</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -131,7 +131,7 @@
       const MACROS = ['{{user}}', '{{char}}', '{{#when {{? {{getglobalvar::toggle_토글이름}}=1}} }}', '{{#when {{getglobalvar::toggle_토글이름}} }}', '{{/when}}'];
       const macrosEl = document.getElementById('macros');
       const toolsEl = document.getElementById('tools');
-      toolsEl.innerHTML = '<button data-a="undo">↶ 되돌리기</button><button data-a="redo">↷ 다시하기</button><button data-a="reset">⟲ 처음으로 되돌리기</button>';
+      toolsEl.innerHTML = '<button data-a="reset">⟲ 처음으로 되돌리기</button><button data-a="undo">↶ 되돌리기</button><button data-a="redo">↷ 다시하기</button>';
       macrosEl.innerHTML = MACROS.map((m, i) => `<button data-m="${i}">${esc(m)}</button>`).join('');
       // mousedown/pointerdown을 막아서 입력칸의 포커스와 커서 위치가 유지되게 함
       for (const el of [toolsEl, macrosEl]) {
