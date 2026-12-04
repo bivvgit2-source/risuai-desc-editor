@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.7.0
+//@version 1.8.0
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -62,6 +62,8 @@
       .form textarea{flex:1 0 auto;min-height:180px}
       .form input[type=text],.form input[type=number]{width:100%}
     }
+    .pop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:10}
+    .pop .pbox{background:#1f2430;border:1px solid #3a4256;border-radius:8px;padding:16px;width:min(360px,90vw);display:flex;flex-direction:column;gap:14px}
     button.act{padding:8px 18px;border:0;border-radius:6px;color:#fff;cursor:pointer;font-size:14px}
     .save{background:#4f6bed}.close{background:#4b5263}.del{background:#b3433f}.add{background:#3b8a5a}
   `;
@@ -88,6 +90,7 @@
       FIELDS.forEach((f) => { values[f.key] = char[f.key] ?? ''; });
       values.note = chat?.note ?? '';
       const lore = JSON.parse(JSON.stringify(char.globalLore ?? []));
+      const initial = { values: { ...values }, lore: JSON.parse(JSON.stringify(lore)) };
 
       const tabList = [
         ...FIELDS,
@@ -107,7 +110,7 @@
           <div class="macros" id="tools"></div>
           <div class="macros" id="macros"></div>
           <div class="bar">
-            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.7.0</span>
+            <span class="cnt"><span id="cnt"></span> · 자동 저장 · v1.8.0</span>
             <span>
               <button class="act close" id="close">닫기</button>
             </span>
@@ -128,7 +131,7 @@
       const MACROS = ['{{user}}', '{{char}}', '{{#when {{? {{getglobalvar::toggle_토글이름}}=1}} }}', '{{#when {{getglobalvar::toggle_토글이름}} }}', '{{/when}}'];
       const macrosEl = document.getElementById('macros');
       const toolsEl = document.getElementById('tools');
-      toolsEl.innerHTML = '<button data-a="undo">↶ 되돌리기</button><button data-a="redo">↷ 다시하기</button>';
+      toolsEl.innerHTML = '<button data-a="undo">↶ 되돌리기</button><button data-a="redo">↷ 다시하기</button><button data-a="reset">⟲ 처음으로 되돌리기</button>';
       macrosEl.innerHTML = MACROS.map((m, i) => `<button data-m="${i}">${esc(m)}</button>`).join('');
       // mousedown/pointerdown을 막아서 입력칸의 포커스와 커서 위치가 유지되게 함
       for (const el of [toolsEl, macrosEl]) {
@@ -145,12 +148,37 @@
         }
       }
 
+      function confirmReset(f) {
+        const isLore = cur === 'lore';
+        const pop = document.createElement('div');
+        pop.className = 'pop';
+        pop.innerHTML = `<div class="pbox"><div>${isLore ? '로어북 전체를' : '현재 탭의 내용을'} 편집기를 연 시점의 상태로 되돌릴까요?</div><div class="row" style="justify-content:flex-end"><button class="act close">취소</button><button class="act del">되돌리기</button></div></div>`;
+        document.body.appendChild(pop);
+        pop.querySelector('.close').onclick = () => pop.remove();
+        pop.onclick = (ev) => { if (ev.target === pop) pop.remove(); };
+        pop.querySelector('.del').onclick = () => {
+          pop.remove();
+          if (isLore) {
+            lore.splice(0, lore.length, ...JSON.parse(JSON.stringify(initial.lore)));
+            loreSel = 0;
+            renderLore();
+          } else if (ta && ta.isConnected) {
+            // 전체 선택 후 삽입하면 되돌리기 기록이 유지됨
+            ta.focus();
+            ta.select();
+            insertText(ta, initial.values[cur]);
+          }
+          scheduleSave();
+        };
+      }
+
       function onMacroClick(ev) {
         const b = ev.target.closest('button');
         if (!b) return;
         const f = lastField && lastField.isConnected ? lastField : (ta && ta.isConnected ? ta : null);
         if (!f) return;
         f.focus();
+        if (b.dataset.a === 'reset') { confirmReset(f); return; }
         if (b.dataset.a) { document.execCommand(b.dataset.a); return; }
         // execCommand는 브라우저의 되돌리기 기록을 유지함
         insertText(f, MACROS[Number(b.dataset.m)]);
@@ -292,7 +320,8 @@
 
       function renderLore() {
         ta = null;
-        cnt.textContent = `${lore.length}개 항목`;
+        const nf = lore.filter((l) => l.mode === 'folder').length;
+        cnt.textContent = `폴더 ${nf}개 · 로어북 ${lore.length - nf}개`;
         if (loreSel >= lore.length) loreSel = lore.length - 1;
         const e = lore[loreSel];
         const isFolder = e?.mode === 'folder';
