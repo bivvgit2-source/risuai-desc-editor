@@ -6,7 +6,7 @@
 
 (async () => {
   const FIELDS = [
-    { key: 'desc', label: '디스크립션' },
+    { key: 'desc', label: '설명' },
     { key: 'firstMessage', label: '첫 메시지' },
   ];
 
@@ -14,7 +14,8 @@
     html,body{margin:0;height:100%;background:rgba(0,0,0,.6);font-family:sans-serif;color:#e5e7eb}
     .wrap{box-sizing:border-box;height:100%;padding:3vh 3vw;display:flex;justify-content:center}
     .box{background:#1f2430;border-radius:10px;width:min(1000px,100%);height:100%;display:flex;flex-direction:column;padding:14px;box-sizing:border-box;gap:10px}
-    .tabs{display:flex;gap:6px;flex-wrap:wrap}
+    .tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;flex:0 0 auto;-webkit-overflow-scrolling:touch}
+    .tabs .tab{flex:0 0 auto;white-space:nowrap}
     .tab{padding:6px 12px;border-radius:6px;background:#2d3444;cursor:pointer;border:0;color:inherit}
     .tab.on{background:#4f6bed}
     textarea,input[type=text],input[type=number]{background:#151922;color:inherit;border:1px solid #3a4256;border-radius:6px;padding:8px;font-size:14px;font-family:inherit;box-sizing:border-box}
@@ -40,8 +41,8 @@
     .row{display:flex;gap:8px;align-items:center}
     .bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
     .cnt{font-size:13px;opacity:.7}
-    .macros{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-    .macros button{padding:4px 9px;border:0;border-radius:5px;background:#2d3444;color:inherit;font-size:12px;cursor:pointer}
+    .macros{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;align-items:center;flex:0 0 auto;-webkit-overflow-scrolling:touch}
+    .macros button{flex:0 0 auto;white-space:nowrap;padding:4px 9px;border:0;border-radius:5px;background:#2d3444;color:inherit;font-size:12px;cursor:pointer}
     .macros button:active{background:#4f6bed}
     .clip-pop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:10}
     .clip-pop .pbox{background:#1f2430;border-radius:8px;padding:14px;width:min(520px,92vw);display:flex;flex-direction:column;gap:8px}
