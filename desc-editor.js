@@ -1,7 +1,7 @@
 //@name desc_editor_popup
 //@display-name 팝업 편집기
 //@api 3.0
-//@version 1.11.0
+//@version 1.11.1
 //@update-url https://raw.githubusercontent.com/bivvgit2-source/risuai-desc-editor/main/desc-editor.js
 
 (async () => {
@@ -34,7 +34,7 @@
     .sub{margin-left:16px}
     .item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;background:#2d3444;cursor:pointer;font-size:13px;border-top:2px solid transparent;border-bottom:2px solid transparent}
     .item .name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-    .item .fold{flex:0 0 auto;width:24px;font-size:20px;line-height:1;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none;pointer-events:none}
+    .item .fold{flex:0 0 auto;width:24px;font-size:20px;line-height:1;text-align:center;opacity:.8;user-select:none;-webkit-user-select:none}
     .item .grip{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 0;color:#e5e7eb;opacity:.7;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
     .item .grip svg{width:16px;height:16px;pointer-events:none}
     .item.on{background:#4f6bed}
@@ -53,17 +53,16 @@
     .macros button:active{background:#4f6bed}
     .form{min-width:0}
     .row{flex-wrap:wrap}
-    .list-toggle,.list-close{display:none}
+    .list-toggle{display:none}
     .keys-toggle{padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer;text-align:left}
     .keys{display:flex;flex-direction:column;gap:6px}
     @media (max-width:700px){
       .list-toggle{display:block;padding:6px;border:0;border-radius:6px;background:#2d3444;color:inherit;font-size:13px;cursor:pointer}
       .lore.list-hidden .list{display:none}
-      .list-close{display:block;padding:8px;border:0;border-radius:6px;background:#3a4256;color:inherit;font-size:14px;cursor:pointer}
       .wrap{padding:0}
       .box{border-radius:0;padding:10px}
       .lore{flex-direction:column}
-      .list{position:absolute;top:38px;left:0;right:0;z-index:5;width:auto;max-height:70vh;padding:8px;background:rgba(31,36,48,.9);border:1px solid #3a4256;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+      .list{position:absolute;top:38px;left:0;z-index:5;width:min(320px,100%);max-height:70vh;padding:8px;background:rgba(31,36,48,.9);border:1px solid #3a4256;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
       .form{overflow-y:auto;flex:1}
       .form textarea{flex:1 0 auto;min-height:400px}
       .form input[type=text],.form input[type=number]{width:100%}
@@ -337,9 +336,8 @@
         const order = displayOrder().filter((i) => !(inFolder(lore[i]) && collapsed.has(lore[i].folder)));
         main.innerHTML = `
           <div class="lore ${listHidden ? 'list-hidden' : ''}">
-            <button class="list-toggle" id="listToggle">▸ 목록 펼치기</button>
+            <button class="list-toggle" id="listToggle">${listHidden ? '▸ 목록 펼치기' : '▾ 목록 닫기'}</button>
             <div class="list">
-              <button class="list-close" id="listClose">✕ 목록 닫기</button>
               <button class="act add" id="addLore">+ 새 항목</button>
               <button class="act add" id="addFolder">+ 새 폴더</button>
               ${order.map((i) => { const l = lore[i]; const f = l.mode === 'folder';
@@ -377,16 +375,22 @@
           render();
         };
         main.querySelector('.list').scrollTop = listScroll;
-        document.getElementById('listToggle').onclick = () => { listHidden = false; renderLore(); };
-        document.getElementById('listClose').onclick = () => { listHidden = true; renderLore(); };
+        document.getElementById('listToggle').onclick = () => { listHidden = !listHidden; renderLore(); };
         main.querySelectorAll('.item').forEach((el) => {
           el.onclick = () => {
             loreSel = Number(el.dataset.i);
-            const k = lore[loreSel].mode === 'folder' ? lore[loreSel].key : null;
-            if (k) { if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k); }
-            else listHidden = true;
+            listHidden = true;
             renderLore();
           };
+          const fd = el.querySelector('.fold');
+          if (fd) {
+            fd.onclick = (ev) => {
+              ev.stopPropagation();
+              const k = lore[Number(el.dataset.i)].key;
+              if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k);
+              renderLore();
+            };
+          }
           el.querySelector('.grip').onpointerdown = (ev) => startDrag(ev, el);
           el.querySelector('.grip').onclick = (ev) => ev.stopPropagation();
         });
